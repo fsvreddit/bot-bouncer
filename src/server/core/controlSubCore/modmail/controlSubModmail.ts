@@ -374,11 +374,15 @@ async function handleModmailFromUser (modmail: ModmailMessage) {
         return;
     }
 
-    const appealOutcomeType = await handleAppeal(modmail, currentStatus);
+    const results = await Promise.allSettled([
+        addSummaryForUser(modmail.conversationId, username),
+        handleAppeal(modmail, currentStatus),
+        redis.set(recentAppealKey, new Date().getTime().toString(), { expiration: addDays(new Date(), 1) }),
+    ]);
+
+    const appealOutcomeType = results[1].status === "fulfilled" ? results[1].value : undefined;
 
     if (appealOutcomeType !== AppealOutcomeType.AppealGranted) {
-        await addSummaryForUser(modmail.conversationId, username);
-
         if (currentStatus.userStatus === UserStatus.Banned) {
             await scheduler.runJob<OpenAISummaryGatherData>({
                 name: ControlSubredditJob.OpenAISummaryGather,
@@ -392,8 +396,6 @@ async function handleModmailFromUser (modmail: ModmailMessage) {
             });
         }
     }
-
-    await redis.set(recentAppealKey, new Date().getTime().toString(), { expiration: addDays(new Date(), 1) });
 }
 
 function getKeyForAppeal (conversationId: string): string {
