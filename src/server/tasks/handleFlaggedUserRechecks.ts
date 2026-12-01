@@ -8,7 +8,7 @@ export type FlaggedRechecksQueueJobData = {
     jobGuid: string;
 };
 
-export const handleFlaggedUserRechecksJob = async (c: Context): Promise<Response> => {
+export const handleFlaggedUserRechecksJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Flagged User Rechecks: handleFlaggedUserRechecksJob should only be called in the control subreddit.");
     }

@@ -10,14 +10,14 @@ export type DataExtractJobData = {
     jobGuid: string;
 };
 
-export const handleStartDataExtract = async (c: Context): Promise<Response> => {
+export const handleStartDataExtract = async (c: Context) => {
     const request = await c.req.json<TaskRequest<DataExtractJobData>>();
 
     await startDataExtract(request);
     return c.json<TaskResponse>({ success: true }, 200);
 };
 
-export const handleContinueDataExtract = async (c: Context): Promise<Response> => {
+export const handleContinueDataExtract = async (c: Context) => {
     const request = await c.req.json<TaskRequest<DataExtractJobData>>();
 
     await continueDataExtract(request);

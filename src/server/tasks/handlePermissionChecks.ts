@@ -4,7 +4,7 @@ import { checkPermissionQueueItems, CONTROL_SUBREDDIT, handlePermissionCheckEnqu
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addSeconds } from "date-fns";
 
-export const handlePermissionCheckEnqueueJob = async (c: Context): Promise<Response> => {
+export const handlePermissionCheckEnqueueJob = async (c: Context) => {
     if (context.subredditName === CONTROL_SUBREDDIT) {
         throw new Error("Permission Checks: handlePermissionChecksEnqueueJob must not be called in the control subreddit.");
     }
@@ -24,7 +24,7 @@ export type CheckPermissionQueueItemJobData = {
     firstRun: boolean;
 };
 
-export const handleCheckPermissionQueueItemsJob = async (c: Context): Promise<Response> => {
+export const handleCheckPermissionQueueItemsJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Permission Checks: handleCheckPermissionQueueItemsJob must only be called in the control subreddit.");
     }

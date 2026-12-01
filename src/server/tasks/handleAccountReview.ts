@@ -7,7 +7,7 @@ export type AccountReviewJobData = {
     firstRun: boolean;
 };
 
-export const handleAccountReviewJob = async (c: Context): Promise<Response> => {
+export const handleAccountReviewJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<AccountReviewJobData>>();
 
     await checkAccountsForReview(request);

@@ -10,7 +10,7 @@ export type HandleConfigWikiChangeRequestData = {
     jobGuid?: string;
 };
 
-export const handleConfigWikiChangeJob = async (c: Context): Promise<Response> => {
+export const handleConfigWikiChangeJob = async (c: Context) => {
     const event = await c.req.json<TaskRequest<HandleConfigWikiChangeRequestData>>();
 
     const configWikiPage = event.data.page;

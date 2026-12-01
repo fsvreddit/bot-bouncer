@@ -8,7 +8,7 @@ export type BioStatsJobData = {
     jobGuid: string;
 };
 
-export const handleUpdateBioStatsJob = async (c: Context): Promise<Response> => {
+export const handleUpdateBioStatsJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<BioStatsJobData>>();
 
     await updateBioStatisticsJob(jobRequest);
@@ -16,7 +16,7 @@ export const handleUpdateBioStatsJob = async (c: Context): Promise<Response> => 
     return c.json<TaskResponse>({ success: true }, 200);
 };
 
-export const handleGenerateBioStatisticsReportJob = async (c: Context): Promise<Response> => {
+export const handleGenerateBioStatisticsReportJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<BioStatsJobData>>();
 
     await generateBioStatisticsReport(jobRequest);

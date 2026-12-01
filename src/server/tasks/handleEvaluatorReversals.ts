@@ -10,7 +10,7 @@ export type ClassificationReversalsJobData = {
     jobGuid: string;
 };
 
-export const handleClassificationReversalsJob = async (c: Context): Promise<Response> => {
+export const handleClassificationReversalsJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<ClassificationReversalsJobData>>();
 
     await classificationReversalsJob(request);
@@ -28,7 +28,7 @@ export type ReversePostCreationQueueData = {
     jobGuid: string;
 };
 
-export const handleReversePostCreationQueueJob = async (c: Context): Promise<Response> => {
+export const handleReversePostCreationQueueJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<ReversePostCreationQueueData>>();
 
     await reversePostCreationQueue(request);
@@ -39,7 +39,7 @@ export type DeleteRecordsForRemovedUsersData = {
     jobGuid: string;
 };
 
-export const handleDeleteRecordsForRemovedUsersJob = async (c: Context): Promise<Response> => {
+export const handleDeleteRecordsForRemovedUsersJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<DeleteRecordsForRemovedUsersData>>();
 
     await deleteRecordsForRemovedUsers(request);

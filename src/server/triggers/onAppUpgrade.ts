@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { TriggerResponse } from "@devvit/web/shared";
 import { handleInstallTasks } from "../core";
 
-export const onAppUpgrade = async (c: Context): Promise<Response> => {
+export const onAppUpgrade = async (c: Context) => {
     console.log("App Upgrade: Triggered");
 
     await handleInstallTasks();

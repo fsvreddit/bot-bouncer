@@ -12,7 +12,7 @@ interface ReportFormData {
     sendFeedback: boolean;
 }
 
-export const handleReportForm = async (c: Context): Promise<Response> => {
+export const handleReportForm = async (c: Context) => {
     const data = await c.req.json<ReportFormData>();
 
     const targetId = context.commentId ?? context.postId;
@@ -104,7 +104,7 @@ interface QueryFormData {
     queryReason: string;
 }
 
-export const handleQueryForm = async (c: Context): Promise<Response> => {
+export const handleQueryForm = async (c: Context) => {
     const data = await c.req.json<QueryFormData>();
 
     const currentUser = await reddit.getCurrentUsername();

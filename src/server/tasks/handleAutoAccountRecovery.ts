@@ -7,7 +7,7 @@ export type RecoveredAccountsData = {
     jobGuid: string;
 };
 
-export const handleAutoAccountRecoveryJob = async (c: Context): Promise<Response> => {
+export const handleAutoAccountRecoveryJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Auto Account Recovery: handleAutoAccountRecoveryJob should only be called in the control subreddit.");
     }

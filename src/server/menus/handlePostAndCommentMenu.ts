@@ -5,7 +5,7 @@ import { CONTROL_SUBREDDIT } from "../core";
 import { handleControlSubredditMenu } from "./controlSubMenu";
 import { handleClientSubredditMenu } from "./clientSubMenu";
 
-export const handlePostAndCommentMenu = async (c: Context): Promise<Response> => {
+export const handlePostAndCommentMenu = async (c: Context) => {
     const request = await c.req.json<MenuItemRequest>();
 
     if (context.subredditName === CONTROL_SUBREDDIT) {

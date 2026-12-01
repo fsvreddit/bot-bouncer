@@ -8,7 +8,7 @@ export type PendingUserReevaluationJobData = {
     jobGuid: string;
 };
 
-export const handlePendingUserReevaluationJob = async (c: Context): Promise<Response> => {
+export const handlePendingUserReevaluationJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Pending User Reevaluation: handlePendingUserReevaluationJob should only be called in the control subreddit.");
     }

@@ -6,7 +6,7 @@ export type UpdateMainStatisticsPageJobData = {
     jobGuid?: string;
 };
 
-export const handleMainStatisticsJob = async (c: Context): Promise<Response> => {
+export const handleMainStatisticsJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<UpdateMainStatisticsPageJobData>>();
 
     await updateMainStatisticsPage(jobRequest);

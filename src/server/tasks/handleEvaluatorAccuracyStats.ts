@@ -7,7 +7,7 @@ export type EvaluatorAccuracyInitialiserData = {
     prefixes?: string[];
 };
 
-export const handleEvaluatorAccuracyInitializerJob = async (c: Context): Promise<Response> => {
+export const handleEvaluatorAccuracyInitializerJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<EvaluatorAccuracyInitialiserData>>();
 
     await initialiseEvaluatorAccuracyStatistics(jobRequest);
@@ -19,7 +19,7 @@ export type BuildEvaluatorAccuracyStatisticsJobData = {
     jobGuid: string;
 };
 
-export const handleBuildEvaluatorAccuracyStatisticsJob = async (c: Context): Promise<Response> => {
+export const handleBuildEvaluatorAccuracyStatisticsJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<BuildEvaluatorAccuracyStatisticsJobData>>();
 
     await buildEvaluatorAccuracyStatistics(jobRequest);

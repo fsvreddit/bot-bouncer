@@ -7,7 +7,7 @@ export type ExternalSubmissionQueueData = {
     jobGuid: string;
 };
 
-export const handleExternalSubmissionsQueueJob = async (c: Context): Promise<Response> => {
+export const handleExternalSubmissionsQueueJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<ExternalSubmissionQueueData>>();
 
     await processExternalSubmissionsQueue(jobRequest);

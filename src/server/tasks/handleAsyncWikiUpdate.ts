@@ -7,7 +7,7 @@ export type AsyncWikiUpdateJobData = UpdateWikiPageOptions & {
     jobGuid: string;
 };
 
-export const handleAsyncWikiUpdateJob = async (c: Context): Promise<Response> => {
+export const handleAsyncWikiUpdateJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<AsyncWikiUpdateJobData>>();
 
     if (await hasEventBeenHandled(`job:${request.data.jobGuid}`, { expiration: addMinutes(new Date(), 5) })) {

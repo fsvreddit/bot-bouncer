@@ -5,7 +5,7 @@ import { CONTROL_SUBREDDIT } from "../core";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import pluralize from "pluralize";
 
-export const onPostDelete = async (c: Context): Promise<Response> => {
+export const onPostDelete = async (c: Context) => {
     const request = await c.req.json<OnPostDeleteRequest>();
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         return c.json<TriggerResponse>({ message: "Wrong subreddit" }, 200);

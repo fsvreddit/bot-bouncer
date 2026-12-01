@@ -7,7 +7,7 @@ export type ModmailArchiverJobData = {
     firstRun?: boolean;
 };
 
-export const handleModmailArchiverJob = async (c: Context): Promise<Response> => {
+export const handleModmailArchiverJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<ModmailArchiverJobData>>();
 
     await handleModmailArchiver(request);

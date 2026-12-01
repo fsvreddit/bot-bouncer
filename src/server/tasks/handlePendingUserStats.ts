@@ -6,7 +6,7 @@ export type PendingUserFinderJobData = {
     jobGuid: string;
 };
 
-export const handlePendingUserFinderJob = async (c: Context): Promise<Response> => {
+export const handlePendingUserFinderJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<PendingUserFinderJobData | undefined>>();
 
     await pendingUserFinder(jobRequest);
@@ -22,7 +22,7 @@ export type CreateSummariesForPendingUsersJobData = {
     }[];
 };
 
-export const handleCreateSummariesForPendingUsersJob = async (c: Context): Promise<Response> => {
+export const handleCreateSummariesForPendingUsersJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<CreateSummariesForPendingUsersJobData>>();
 
     await createSummariesForPendingUsers(jobRequest);

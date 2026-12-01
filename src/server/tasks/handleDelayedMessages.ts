@@ -7,7 +7,7 @@ export type DelayedMessageJobData = {
     jobGuid?: string;
 };
 
-export const handleDelayedMessageJob = async (c: Context): Promise<Response> => {
+export const handleDelayedMessageJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<DelayedMessageJobData>>();
 
     await processDelayedMessages(request);

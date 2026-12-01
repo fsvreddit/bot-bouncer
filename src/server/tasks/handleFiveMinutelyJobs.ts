@@ -8,7 +8,7 @@ import { gatherTokenStatistics } from "../core/controlSubCore/aiAnalysis";
 import { updateAppealStatistics, updateClassificationStatistics } from "../core/controlSubCore/statistics";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
-export const handleFiveMinutelyJob = async (c: Context): Promise<Response> => {
+export const handleFiveMinutelyJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Five minutely jobs are only run in the control subreddit.");
     }

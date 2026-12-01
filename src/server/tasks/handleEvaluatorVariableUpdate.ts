@@ -8,7 +8,7 @@ export type UpdateEvaluatorVariablesEventData = {
     updateExtraVariables?: boolean;
 };
 
-export const handleEvaluatorVariableUpdateJob = async (c: Context): Promise<Response> => {
+export const handleEvaluatorVariableUpdateJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Evaluator Variables: handleEvaluatorVariableUpdateJob should only be called in the control subreddit.");
     }

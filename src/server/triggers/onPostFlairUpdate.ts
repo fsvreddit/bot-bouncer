@@ -7,7 +7,7 @@ import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { addMinutes, addSeconds } from "date-fns";
 import { addToReversalsQueue, submitAccountForReview } from "../core/controlSubCore/modmail";
 
-export const onPostFlairUpdate = async (c: Context): Promise<Response> => {
+export const onPostFlairUpdate = async (c: Context) => {
     let request = await c.req.json<OnPostFlairUpdateRequest>();
 
     if (context.subredditName !== CONTROL_SUBREDDIT) {

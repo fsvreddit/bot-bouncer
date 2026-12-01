@@ -9,7 +9,7 @@ export type NotifyModTeamOnDemodRequestData = {
     jobGuid?: string;
 };
 
-export const handleNotifyModTeamOnDemodJob = async (c: Context): Promise<Response> => {
+export const handleNotifyModTeamOnDemodJob = async (c: Context) => {
     const event = await c.req.json<TaskRequest<NotifyModTeamOnDemodRequestData>>();
 
     const notificationDoneKey = "demodNotificationSent";

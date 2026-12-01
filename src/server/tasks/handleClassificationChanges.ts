@@ -7,7 +7,7 @@ export type HandleClassificationChangesData = {
     jobGuid: string;
 };
 
-export const handleClassificationChangesJob = async (c: Context): Promise<Response> => {
+export const handleClassificationChangesJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<HandleClassificationChangesData>>();
 
     await handleClassificationChanges(jobRequest);

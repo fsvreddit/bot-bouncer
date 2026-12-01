@@ -10,7 +10,7 @@ import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addSeconds, getMinutes } from "date-fns";
 import { haveEvaluatorVariablesChanged } from "../core/userEvaluation";
 
-export const handleMinutelyJob = async (c: Context): Promise<Response> => {
+export const handleMinutelyJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Minutely jobs are only run in the control subreddit.");
     }

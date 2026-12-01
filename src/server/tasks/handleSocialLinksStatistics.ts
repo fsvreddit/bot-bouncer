@@ -12,7 +12,7 @@ export type SocialLinksStatisticsJobData = {
     prefixes?: string[];
 };
 
-export const handleSocialLinksStatisticsJob = async (c: Context): Promise<Response> => {
+export const handleSocialLinksStatisticsJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Social Links Statistics: handleSocialLinksStatisticsJob should only be called in the control subreddit.");
     }

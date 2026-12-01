@@ -12,7 +12,7 @@ export type EvaluateUserJobData = {
     jobGuid: string;
 };
 
-export const handleEvaluateUserJob = async (c: Context): Promise<Response> => {
+export const handleEvaluateUserJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<EvaluateUserJobData>>();
 
     await handleControlSubAccountEvaluation(request);

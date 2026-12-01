@@ -4,7 +4,7 @@ import { CONTROL_SUBREDDIT, ControlSubredditJob, processExternalSubmissionsQueue
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addSeconds } from "date-fns";
 
-export const handleRapidJob = async (c: Context): Promise<Response> => {
+export const handleRapidJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Rapid jobs are only run in the control subreddit.");
     }

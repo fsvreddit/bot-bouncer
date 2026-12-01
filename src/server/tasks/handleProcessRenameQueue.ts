@@ -6,7 +6,7 @@ export type ProcessRenameQueueJobData = {
     jobGuid: string;
 };
 
-export const handleProcessRenameQueueJob = async (c: Context): Promise<Response> => {
+export const handleProcessRenameQueueJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<ProcessRenameQueueJobData>>();
 
     await processRenameQueue(request.data);

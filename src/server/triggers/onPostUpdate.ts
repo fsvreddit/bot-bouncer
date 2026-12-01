@@ -4,7 +4,7 @@ import { Context } from "hono";
 import { CONTROL_SUBREDDIT, handleClientPostUpdate } from "../core";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
-export const onPostUpdate = async (c: Context): Promise<Response> => {
+export const onPostUpdate = async (c: Context) => {
     const event = await c.req.json<OnPostUpdateRequest>();
 
     if (!event.post?.id) {

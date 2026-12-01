@@ -9,7 +9,7 @@ export type UpdateSubmitterSuccessRateJobData = {
     username: string;
 };
 
-export const handleUpdateSubmitterSuccessRateJob = async (c: Context): Promise<Response> => {
+export const handleUpdateSubmitterSuccessRateJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("Update Submitter Success Rate: handleUpdateSubmitterSuccessRate should only be called in the control subreddit.");
     }

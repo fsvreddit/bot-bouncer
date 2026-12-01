@@ -9,7 +9,7 @@ export type UnprocessedSubmissionsJobData = {
     jobGuid: string;
 };
 
-export const handleUnprocessedSubmissionsJobJob = async (c: Context): Promise<Response> => {
+export const handleUnprocessedSubmissionsJobJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<UnprocessedSubmissionsJobData>>();
 
     if (await hasEventBeenHandled(`job:${jobRequest.data.jobGuid}`)) {

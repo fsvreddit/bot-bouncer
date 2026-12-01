@@ -8,7 +8,7 @@ export type DefinedHandlesStatsInitializerJobData = {
     prefixes: string[];
 };
 
-export const handleDefinedHandlesStatsInitializerJob = async (c: Context): Promise<Response> => {
+export const handleDefinedHandlesStatsInitializerJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<DefinedHandlesStatsInitializerJobData>>();
 
     await definedHandlesStatsInitializer(jobRequest);
@@ -22,7 +22,7 @@ export type DefinedHandlesStatsJobData = {
     handlesList?: string[];
 };
 
-export const handleGatherDefinedHandlesStatsJob = async (c: Context): Promise<Response> => {
+export const handleGatherDefinedHandlesStatsJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<DefinedHandlesStatsJobData>>();
 
     await gatherDefinedHandlesStats(jobRequest);
@@ -35,7 +35,7 @@ export type StoreDefinedHandlesDataJobData = {
     jobGuid?: string;
 };
 
-export const handleStoreDefinedHandlesDataJob = async (c: Context): Promise<Response> => {
+export const handleStoreDefinedHandlesDataJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<StoreDefinedHandlesDataJobData>>();
 
     await storeDefinedHandlesDataJob(jobRequest);

@@ -11,7 +11,7 @@ export type OpenAISummaryGatherData = {
     promptName?: string;
 };
 
-export const handleOpenAISummaryGatherJob = async (c: Context): Promise<Response> => {
+export const handleOpenAISummaryGatherJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<OpenAISummaryGatherData>>();
 
     await generateOpenAISummary(request);
@@ -30,7 +30,7 @@ export type OpenAISummaryLookupAndRespondData = {
     payload: string;
 };
 
-export const handleOpenAILookupAndRespondJob = async (c: Context): Promise<Response> => {
+export const handleOpenAILookupAndRespondJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<OpenAISummaryLookupAndRespondData>>();
 
     await openAISummaryLookupAndRespond(request);
@@ -42,7 +42,7 @@ export type UpdateTokenStatsMessageData = {
     jobGuid?: string;
 };
 
-export const handleOpenAIUpdateTokenStatsJob = async (c: Context): Promise<Response> => {
+export const handleOpenAIUpdateTokenStatsJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<UpdateTokenStatsMessageData | undefined>>();
 
     await updateTokenStatsMessage(request);

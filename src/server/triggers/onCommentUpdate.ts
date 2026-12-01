@@ -4,7 +4,7 @@ import { Context } from "hono";
 import { CONTROL_SUBREDDIT, handleClientCommentUpdate } from "../core";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
-export const onCommentUpdate = async (c: Context): Promise<Response> => {
+export const onCommentUpdate = async (c: Context) => {
     const event = await c.req.json<OnCommentUpdateRequest>();
 
     if (!event.comment?.id) {

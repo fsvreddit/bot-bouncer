@@ -4,7 +4,7 @@ import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { Context } from "hono";
 import { CONTROL_SUBREDDIT, ensureClientSubJobsExist, handleClientPostCreate, handleControlSubPostCreate } from "../core";
 
-export const onPostCreate = async (c: Context): Promise<Response> => {
+export const onPostCreate = async (c: Context) => {
     const event = await c.req.json<OnPostCreateRequest>();
 
     if (!event.post?.id) {

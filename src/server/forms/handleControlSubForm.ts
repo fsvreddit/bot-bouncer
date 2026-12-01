@@ -8,7 +8,7 @@ import json2md from "json2md";
 import { markdownToText } from "../core/controlSubCore/modmail";
 import { getEvaluatorVariables } from "../core/userEvaluation";
 
-export const handleControlSubForm = async (c: Context): Promise<Response> => {
+export const handleControlSubForm = async (c: Context) => {
     const data = await c.req.json<JsonObject>();
 
     if (!data.action) {
@@ -67,7 +67,7 @@ export const handleControlSubForm = async (c: Context): Promise<Response> => {
     }
 };
 
-export const handleControlSubQuerySubmissionForm = async (c: Context): Promise<Response> => {
+export const handleControlSubQuerySubmissionForm = async (c: Context) => {
     const data = await c.req.json<{ querySubmissionText: string }>();
 
     if (!context.postId) {
@@ -210,4 +210,4 @@ async function reevaluateUserAccount (username: string): Promise<UiResponse> {
     };
 }
 
-export const handleShowCurrentEvaluationResultsForm = (c: Context): Response => c.json<UiResponse>({ });
+export const handleShowCurrentEvaluationResultsForm = (c: Context) => c.json<UiResponse>({ });

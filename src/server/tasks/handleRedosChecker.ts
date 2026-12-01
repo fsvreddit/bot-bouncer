@@ -11,7 +11,7 @@ export type RedosCheckerJobData = {
     regexHash?: string;
 };
 
-export const handleRedosCheckerJob = async (c: Context): Promise<Response> => {
+export const handleRedosCheckerJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<RedosCheckerJobData>>();
 
     await redosChecker(jobRequest);

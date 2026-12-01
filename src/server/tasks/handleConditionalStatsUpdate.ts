@@ -10,7 +10,7 @@ export type ConditionalStatsUpdateJobData = {
     statsNames?: StatisticsName[];
 };
 
-export const handleConditionalStatsUpdateJob = async (c: Context): Promise<Response> => {
+export const handleConditionalStatsUpdateJob = async (c: Context) => {
     const request = await c.req.json<TaskRequest<ConditionalStatsUpdateJobData>>();
 
     await conditionalStatsUpdate(request);

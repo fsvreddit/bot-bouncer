@@ -6,7 +6,7 @@ import { addSeconds, formatDistanceToNow } from "date-fns";
 import json2md from "json2md";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
-export const handleUptimeMonitor = async (c: Context): Promise<Response> => {
+export const handleUptimeMonitorJob = async (c: Context) => {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         console.error("Uptime and message check is only for the control subreddit.");
         return c.json<TaskResponse>({ message: "Wrong subreddit" }, 200);

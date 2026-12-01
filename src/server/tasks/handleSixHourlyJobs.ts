@@ -15,7 +15,7 @@ export type SixHourlyJobData = {
     prefixes: string[];
 };
 
-export const handleSixHourlyJob = async (c: Context): Promise<Response> => {
+export const handleSixHourlyJob = async (c: Context) => {
     const event = await c.req.json<TaskRequest<SixHourlyJobData>>();
 
     if (context.subredditName !== CONTROL_SUBREDDIT) {
@@ -160,7 +160,7 @@ export type SixHourlyJobPart2Data = {
     prefixes: string[];
 };
 
-export const handleSixHourlyJobPart2 = async (c: Context): Promise<Response> => {
+export const handleSixHourlyJobPart2 = async (c: Context) => {
     const event = await c.req.json<TaskRequest<SixHourlyJobPart2Data>>();
 
     const jobGuid = event.data.jobGuid;

@@ -7,7 +7,7 @@ export type CleanupJobData = {
     firstRun: boolean;
 };
 
-export const handleCleanupJob = async (c: Context): Promise<Response> => {
+export const handleCleanupJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<CleanupJobData>>();
 
     await cleanupDeletedAccounts(jobRequest);

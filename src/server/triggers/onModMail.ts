@@ -21,7 +21,7 @@ function normaliseMessageId (messageId: string): string {
     return "ModmailMessage_" + messageId.replace(/^ModmailMessage_/i, "");
 }
 
-export const onModMail = async (c: Context): Promise<Response> => {
+export const onModMail = async (c: Context) => {
     const event = await c.req.json<OnModMailRequest>();
     if (event.messageAuthor?.name === context.appSlug) {
         return c.json<TriggerResponse>({ message: "Ignored message from the app itself" }, 200);

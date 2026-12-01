@@ -2,7 +2,7 @@ import { Context } from "hono";
 import { addExternalSubmissionFromExternal } from "../core";
 import { ExternalSubmission } from "@fsvreddit/bot-bouncer-types";
 
-export const handlePostExternalSubmissions = async (c: Context): Promise<Response> => {
+export const handlePostExternalSubmissions = async (c: Context) => {
     const request = await c.req.json<ExternalSubmission | ExternalSubmission[] | undefined>();
 
     if (!request) {

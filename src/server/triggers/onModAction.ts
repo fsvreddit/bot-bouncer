@@ -6,7 +6,7 @@ import { Context } from "hono";
 import { clearAppPermissionsCache, ClientSubredditJob, ConfigWikiPage, CONTROL_SUBREDDIT, ControlSubredditJob, getControlSubSettings, getInstallDate, handleExternalSubmissionsPageUpdate, INTERNAL_BOT, isModeratorWithCache, recordWhitelistUnban, removeCachedBanStatus, removeRecordOfBan, sendMessageToWebhook } from "../core";
 import { HandleConfigWikiChangeRequestData, NotifyModTeamOnDemodRequestData } from "../tasks";
 
-export const onModAction = async (c: Context): Promise<Response> => {
+export const onModAction = async (c: Context) => {
     const event = await c.req.json<OnModActionRequest>();
 
     if (await hasEventBeenHandled(`ModAction:${event.action}:${event.moderator?.name}:${event.actionedAt}`, { expiration: addMinutes(new Date(), 10) })) {
