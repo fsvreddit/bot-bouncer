@@ -1,5 +1,5 @@
 import { redis, scheduler, TaskRequest } from "@devvit/web/server";
-import { addHours, addMinutes, addSeconds, format, subWeeks } from "date-fns";
+import { addHours, addMinutes, addSeconds, differenceInMinutes, format, subWeeks } from "date-fns";
 import json2md from "json2md";
 import { StatsUserEntry, userIsBanned } from "./statsHelpers";
 import { BIO_TEXT_STORE, ControlSubredditJob, decodedText, encodedText, expireKeyAt, hGetAllChunked, hMGetAsRecord, hSetChunked, sha256hash, zRangeAsRecord } from "../..";
@@ -11,6 +11,7 @@ import { chunk } from "lodash-es";
 import { EvaluateBioTextDefinedHandles } from "@fsvreddit/bot-bouncer-evaluation";
 
 const BIO_STATS_UPDATE_IN_PROGRESS = "BioTextStatsUpdateInProgressKey";
+const STUCK_JOB_KEY = "BioTextStatsStuckJobKey";
 
 function getBioQueueKey (statsId: string): string {
     return `bioTextQueue:${statsId}`;
@@ -29,7 +30,7 @@ interface BioRecord {
     lastSeen: number;
     hits: number;
     users: string[];
-    inEvaluators: boolean;
+    inEvaluators: ("auto" | "defined handles" | "manual")[];
 }
 
 function appendedArray (existing: string[], newItem: string, limit = 5): string[] {
@@ -60,7 +61,7 @@ export async function updateBioStatistics (allEntries: StatsUserEntry[]) {
     const chunkedData = chunk(recentData, 20000);
 
     await Promise.all(chunkedData.map(entries => redis.zAdd(getBioQueueKey(statsId), ...entries.map(item => ({ member: item.username, score: item.data.reportedAt ?? 0 })))));
-    await expireKeyAt(getBioQueueKey(statsId), addHours(new Date(), 1));
+    await expireKeyAt(getBioQueueKey(statsId), addHours(new Date(), 2));
 
     console.log(`Bio Stats: queued ${recentData.length} users for bio stats processing`);
 
@@ -86,6 +87,31 @@ function anyRegexMatches (text: string, regexes: RegExp[]): boolean {
     return false;
 }
 
+type StuckBioJobData = BioStatsJobData & { stuckAt: number };
+
+interface ConfiguredBioRegexes {
+    automaticEntries: RegExp[];
+    definedHandleEntries: RegExp[];
+    configuredEntries: RegExp[];
+}
+
+async function getConfiguredBioRegexes (evaluatorVariables: Record<string, unknown>): Promise<ConfiguredBioRegexes> {
+    const existingAutomaticEntries = new Set(await getRedisSubstitionValue<string[]>("biotext") ?? []);
+    const existingSubstitionValue = Array.from(existingAutomaticEntries).map(entry => new RegExp(entry, "u"));
+    const configuredBioRegexes = (evaluatorVariables["biotext:bantext"] as string[] | undefined ?? [])
+        .filter(entry => !existingAutomaticEntries.has(entry))
+        .map(entry => new RegExp(entry, "u"));
+
+    const definedHandleEvaluator = new EvaluateBioTextDefinedHandles([], [], evaluatorVariables);
+    const definedHandlesRegexes = definedHandleEvaluator.gatherRegexes().map(entry => new RegExp(entry.regex, entry.flags));
+
+    return {
+        automaticEntries: existingSubstitionValue,
+        definedHandleEntries: definedHandlesRegexes,
+        configuredEntries: configuredBioRegexes,
+    };
+}
+
 export async function updateBioStatisticsJob (event: TaskRequest<BioStatsJobData>) {
     const jobGuid = event.data.jobGuid as string | undefined;
     if (jobGuid && await hasEventBeenHandled(`job:${jobGuid}`, { expiration: addMinutes(new Date(), 5) })) {
@@ -93,16 +119,26 @@ export async function updateBioStatisticsJob (event: TaskRequest<BioStatsJobData
         return;
     }
 
+    if (!event.data.batch && await redis.exists(STUCK_JOB_KEY)) {
+        console.warn("Update Bio Statistics Job: A stuck job exists, skipping new batch.");
+        return;
+    }
+
+    const runLimit = addSeconds(new Date(), 15);
+
     await redis.set(BIO_STATS_UPDATE_IN_PROGRESS, "true", { expiration: addSeconds(new Date(), 30) });
 
-    const batchSize = 15000;
+    const stuckJobData: StuckBioJobData = { ...event.data, stuckAt: Date.now() };
+    await redis.set(STUCK_JOB_KEY, JSON.stringify(stuckJobData), { expiration: addMinutes(new Date(), 5) });
+
+    const batchSize = 5000;
 
     const statsId = event.data.statsId;
 
     const queueItems = await redis.zRange(getBioQueueKey(statsId), 0, batchSize - 1);
     if (Object.keys(queueItems).length === 0) {
         console.log("Bio Stats: No users in queue, generating report");
-
+        await redis.del(STUCK_JOB_KEY);
         await scheduler.runJob<BioStatsJobData>({
             name: ControlSubredditJob.BioStatsGenerateReport,
             runAt: addSeconds(new Date(), 2),
@@ -115,17 +151,10 @@ export async function updateBioStatisticsJob (event: TaskRequest<BioStatsJobData
     }
 
     const batch = event.data.batch ?? 1;
-    console.log(`Bio Stats: Running bio statistics gather job (batch ${batch})`);
-
-    const runLimit = addSeconds(new Date(), 10);
+    const remainingEntries = await redis.zCard(getBioQueueKey(statsId));
+    console.log(`Bio Stats: Running bio statistics gather job (batch ${batch}, remaining: ${remainingEntries})`);
 
     const evaluatorVariables = await getEvaluatorVariables();
-    const configuredBioRegexes = (evaluatorVariables["biotext:bantext"] as string[] | undefined ?? []).map(entry => new RegExp(entry, "u"));
-
-    const definedHandleEvaluator = new EvaluateBioTextDefinedHandles([], [], evaluatorVariables);
-    const definedHandlesRegexes = definedHandleEvaluator.gatherRegexes();
-
-    configuredBioRegexes.push(...definedHandlesRegexes.map(entry => new RegExp(entry.regex, entry.flags)));
 
     const entriesToAllowlist = (evaluatorVariables["biotext:entriesToAllowlist"] as string[] | undefined ?? []).map(entry => new RegExp(entry, "u"));
 
@@ -160,17 +189,28 @@ export async function updateBioStatisticsJob (event: TaskRequest<BioStatsJobData
         }
 
         const hashedText = sha256hash(bioText);
-
+        let configuredBioRegexes: ConfiguredBioRegexes | undefined;
         let existingRecord: BioRecord;
         if (recordsToStore[hashedText]) {
             existingRecord = JSON.parse(recordsToStore[hashedText]) as BioRecord;
         } else {
+            configuredBioRegexes ??= await getConfiguredBioRegexes(evaluatorVariables);
+            const inEvaluators: ("auto" | "defined handles" | "manual")[] = [];
+            if (anyRegexMatches(bioText, configuredBioRegexes.automaticEntries)) {
+                inEvaluators.push("auto");
+            }
+            if (anyRegexMatches(bioText, configuredBioRegexes.definedHandleEntries)) {
+                inEvaluators.push("defined handles");
+            }
+            if (anyRegexMatches(bioText, configuredBioRegexes.configuredEntries)) {
+                inEvaluators.push("manual");
+            }
             existingRecord = {
                 bioText: encodedText(bioText),
                 hits: 0,
                 users: [],
                 lastSeen: 0,
-                inEvaluators: anyRegexMatches(bioText, configuredBioRegexes),
+                inEvaluators,
             };
         }
 
@@ -269,12 +309,15 @@ export async function generateBioStatisticsReport (event: TaskRequest<BioStatsJo
             `Last seen: ${format(record.record.lastSeen, "MMM dd")}`,
             `Distinct users: ${record.record.hits}`,
         );
+        if (record.record.inEvaluators.length > 0) {
+            listRows.push(`In Evaluators: ${record.record.inEvaluators.join(", ")}`);
+        }
         listRows.push(`Example users: ${record.record.users.slice(-5).map(user => `u/${user}`).join(", ")}`);
 
         currentContent.push({ ul: listRows });
         currentContent.push({ hr: {} });
 
-        if (record.record.inEvaluators) {
+        if (record.record.inEvaluators.length > 0) {
             if (record.record.hits > 3) {
                 coveredByEvaluatorData.push(...currentContent);
             }
@@ -346,4 +389,27 @@ export async function generateBioStatisticsReport (event: TaskRequest<BioStatsJo
 
     await setRedisSubstititionValue("biotext", distinctBios);
     console.log(`Bio Stats: Updated biotext substitution value with ${distinctBios.length} entries`);
+}
+
+export async function resumeStuckBioJob () {
+    const stuckJobDataJson = await redis.get(STUCK_JOB_KEY);
+    if (!stuckJobDataJson) {
+        return;
+    }
+
+    const stuckJobData = JSON.parse(stuckJobDataJson) as StuckBioJobData;
+    if (differenceInMinutes(new Date(), new Date(stuckJobData.stuckAt)) > 1) {
+        console.log("Bio Stats: Resuming stuck bio job");
+        const newJobData: BioStatsJobData = {
+            statsId: stuckJobData.statsId,
+            batch: stuckJobData.batch,
+            jobGuid: crypto.randomUUID(),
+        };
+
+        await scheduler.runJob<BioStatsJobData>({
+            name: ControlSubredditJob.BioStatsUpdate,
+            data: newJobData,
+            runAt: new Date(),
+        });
+    }
 }

@@ -5,7 +5,7 @@ import { DelayedMessageJobData, UpdateEvaluatorVariablesEventData } from ".";
 import { checkBotPostFreshness, CONTROL_SUBREDDIT, ControlSubredditJob, processFeedbackQueue } from "../core";
 import { handleClassificationQueryQueue } from "../core/controlSubCore/modmail/classificationQuery";
 import { resumeStuckExtracts } from "../core/controlSubCore/modmail/dataExtract";
-import { resumeSocialLinksJob, resumeStuckDefinedHandlesJob } from "../core/controlSubCore/statistics";
+import { resumeSocialLinksJob, resumeStuckBioJob, resumeStuckDefinedHandlesJob } from "../core/controlSubCore/statistics";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addSeconds, getMinutes } from "date-fns";
 import { haveEvaluatorVariablesChanged } from "../core/userEvaluation";
@@ -35,6 +35,7 @@ export const handleMinutelyJob = async (c: Context) => {
         resumeStuckExtracts(),
         resumeStuckDefinedHandlesJob(),
         resumeSocialLinksJob(),
+        resumeStuckBioJob(),
         handleEvaluatorVariableUpdate(),
         validateAndSaveAppealConfig(),
     ]);
