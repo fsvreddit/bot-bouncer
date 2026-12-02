@@ -170,8 +170,6 @@ export async function checkPermissionQueueItems (event: TaskRequest<CheckPermiss
             data: { firstRun: false, jobGuid: crypto.randomUUID() },
         });
     }
-
-    await recordInstallDate(subredditName);
 }
 
 async function recordInstallDate (subredditName: string) {
