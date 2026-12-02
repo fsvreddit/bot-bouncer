@@ -153,15 +153,19 @@ export async function checkPermissionQueueItems (event: TaskRequest<CheckPermiss
         { p: `*This is an automated message, replies will not be read. You won't receive another notification about this issue for another four weeks unless the permissions change.*` },
     ];
 
-    await reddit.sendPrivateMessage({
-        to: `/r/${subredditName}`,
-        subject: messageSubject,
-        text: json2md(message),
-    });
+    try {
+        await reddit.sendPrivateMessage({
+            to: `/r/${subredditName}`,
+            subject: messageSubject,
+            text: json2md(message),
+        });
 
-    await redis.hSet(PERMISSION_MESSAGE_SENT_HASH, { [subredditName]: issueFound ?? "unknown" });
-    await redis.set(getPermissionMessageSentKeyForSubreddit(subredditName), Date.now().toString(), { expiration: addWeeks(new Date(), 4) });
-    console.log(`Permission Checks: Sent permissions issue message to /r/${subredditName}.`);
+        await redis.hSet(PERMISSION_MESSAGE_SENT_HASH, { [subredditName]: issueFound ?? "unknown" });
+        await redis.set(getPermissionMessageSentKeyForSubreddit(subredditName), Date.now().toString(), { expiration: addWeeks(new Date(), 4) });
+        console.log(`Permission Checks: Sent permissions issue message to /r/${subredditName}.`);
+    } catch (error) {
+        console.error(`Permission Checks: Failed to send permissions issue message to /r/${subredditName}:`, error);
+    }
 
     if (inBacklog) {
         await scheduler.runJob<CheckPermissionQueueItemJobData>({
