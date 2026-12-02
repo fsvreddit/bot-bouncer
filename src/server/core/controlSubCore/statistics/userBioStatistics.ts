@@ -155,7 +155,7 @@ export async function updateBioStatisticsJob (event: TaskRequest<BioStatsJobData
     const stuckJobData: StuckBioJobData = { ...event.data, stuckAt: Date.now() };
     await redis.set(STUCK_JOB_KEY, JSON.stringify(stuckJobData), { expiration: addMinutes(new Date(), 5) });
 
-    const batchSize = event.data.batchSize ?? 5000;
+    const batchSize = event.data.batchSize ?? 500;
 
     const statsId = event.data.statsId;
 
