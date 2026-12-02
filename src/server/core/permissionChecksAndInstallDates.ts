@@ -114,6 +114,8 @@ export async function checkPermissionQueueItems (event: TaskRequest<CheckPermiss
         issueFound = "sub likely banned";
     }
 
+    await recordInstallDate(subredditName);
+
     if (problemFound.length === 0) {
         if (checkSucceeded) {
             console.log(`Permission Checks: ${subredditName} passed permission checks.`);
@@ -127,8 +129,6 @@ export async function checkPermissionQueueItems (event: TaskRequest<CheckPermiss
                 data: { firstRun: false, jobGuid: crypto.randomUUID() },
             });
         }
-
-        await recordInstallDate(subredditName);
 
         return;
     }
