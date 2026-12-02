@@ -6,6 +6,7 @@ export type BioStatsJobData = {
     statsId: string;
     batch?: number;
     jobGuid: string;
+    batchSize?: number;
 };
 
 export const handleUpdateBioStatsJob = async (c: Context) => {
