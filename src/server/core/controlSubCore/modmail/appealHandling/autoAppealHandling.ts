@@ -438,6 +438,13 @@ export async function getMatchedAppealConfig (username: string, userDetails: Use
             continue;
         }
 
+        if (config.isHackedAppealConfig && userDetails.flags?.includes(UserFlag.NoGrant)) {
+            if (debug) {
+                console.log(`Appeals: isHackedAppealConfig skipped for ${config.name} due to NoGrant flag`);
+            }
+            continue;
+        }
+
         try {
             const regexes = config.compiledRegexes;
 

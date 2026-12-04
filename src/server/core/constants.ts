@@ -56,4 +56,9 @@ export const FLAIR_MAPPINGS: FlairMapping[] = [
         flagToSet: UserFlag.FutureNSFW,
         destinationFlair: PostFlairTemplate.Organic,
     },
+    {
+        postFlair: "nogrant",
+        flagToSet: UserFlag.NoGrant,
+        destinationFlair: PostFlairTemplate.Banned,
+    },
 ];
