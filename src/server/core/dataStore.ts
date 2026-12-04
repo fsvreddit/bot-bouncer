@@ -3,7 +3,7 @@ import { isT1, isT3, T3 } from "@devvit/web/shared";
 import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { hGetAllChunked } from "./redisHelpers";
 import { CONTROL_SUBREDDIT } from "./constants";
-import { addDays, addHours, addMinutes, subDays, subHours, subMonths } from "date-fns";
+import { addDays, addHours, addMinutes, subDays, subMonths } from "date-fns";
 import { getUsernameFromUrl, statusOrFlagToStatusAndFlags } from "./utility";
 import { getUserSocialLinks, UserExtended } from "@fsvreddit/fsv-devvit-web-helpers";
 import { setCleanupForSubmittersAndMods, setCleanupForUser } from "./cleanup";
@@ -13,7 +13,6 @@ import { queueSubmitterForSuccessRateUpdate, storeClassificationEvent } from "./
 import { deleteAppealRecordsForUser, removeUserFromReversalsQueue } from "./controlSubCore/modmail";
 import { compact, fromPairs, uniq } from "lodash-es";
 
-const TEMP_DECLINE_STORE = "TempDeclineStore";
 const RECENT_CHANGES_STORE = "RecentChangesStore";
 
 export const USER_DEFINED_HANDLES_POSTS = "userDefinedHandlesPosts";
@@ -297,8 +296,6 @@ export async function deleteUserStatus (username: string) {
 
     await deleteAppealRecordsForUser(username);
     await deleteRenameRecords(username);
-
-    await redis.global.zRem(TEMP_DECLINE_STORE, [username]);
 }
 
 export async function getUsernameFromPostId (postId: T3): Promise<string | undefined> {
@@ -372,18 +369,6 @@ export async function getInitialAccountProperties (username: string) {
         displayName,
         socialLinks: socialLinks ? JSON.parse(socialLinks) as UserSocialLink[] : [],
     };
-}
-
-export async function addUserToTempDeclineStore (username: string) {
-    await redis.global.zAdd(TEMP_DECLINE_STORE, { member: username, score: new Date().getTime() });
-    await redis.global.zAdd(RECENT_CHANGES_STORE, { member: username, score: new Date().getTime() });
-
-    // Remove stale entries.
-    await redis.global.zRemRangeByScore(TEMP_DECLINE_STORE, 0, subHours(new Date(), 1).getTime());
-}
-
-export async function isUserInTempDeclineStore (username: string): Promise<boolean> {
-    return await redis.global.zScore(TEMP_DECLINE_STORE, username).then(exists => exists !== undefined);
 }
 
 export async function getRecentlyChangedUsers (since: Date, now: Date): Promise<ZMember[]> {

@@ -1,5 +1,5 @@
 import { Comment, context, Post, reddit, redis, scheduler, settings, SettingsValues, TaskRequest } from "@devvit/web/server";
-import { ActionType, AppSetting, ClientSubredditJob, CONFIGURATION_DEFAULTS, expireKeyAt, getControlSubSettings, getRecentlyChangedUsers, getUserStatus, isModeratorWithCache, isUserInTempDeclineStore, postIdToShortLink, recordBanForSummary, recordUnbanForSummary, removeRecordOfBanForSummary, setCleanupForUser, UserDetails } from "..";
+import { ActionType, AppSetting, ClientSubredditJob, CONFIGURATION_DEFAULTS, expireKeyAt, getControlSubSettings, getRecentlyChangedUsers, getUserStatus, isModeratorWithCache, postIdToShortLink, recordBanForSummary, recordUnbanForSummary, removeRecordOfBanForSummary, setCleanupForUser, UserDetails } from "..";
 import { ControlSubSettings, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { T1, T3 } from "@devvit/web/shared";
 import pluralize from "pluralize";
@@ -364,8 +364,6 @@ async function handleReclassificationWithPermissions (username: string, status: 
         await handleSetOrganic(username, subredditName, settings, controlSubSettings);
     } else if (status === "bot") {
         await handleSetBanned(username, subredditName, settings, controlSubSettings);
-    } else if (await isUserInTempDeclineStore(username)) {
-        await handleSetOrganic(username, subredditName, settings, controlSubSettings);
     }
 }
 

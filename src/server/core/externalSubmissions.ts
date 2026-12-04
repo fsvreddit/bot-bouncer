@@ -1,7 +1,7 @@
 import { context, reddit, redis, scheduler, TaskRequest, User, WikiPage } from "@devvit/web/server";
 import { isT3 } from "@devvit/web/shared";
 import { ExternalSubmission, UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { addUserToTempDeclineStore, AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, expireKeyAt, getControlSubSettings, getUserStatus, INTERNAL_BOT, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queueKarmaFarmingAccounts, queuePostCreation, storeAccountInitialEvaluationResults, userIsTrustedSubmitter } from ".";
+import { AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, expireKeyAt, getControlSubSettings, getUserStatus, INTERNAL_BOT, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queueKarmaFarmingAccounts, queuePostCreation, storeAccountInitialEvaluationResults, userIsTrustedSubmitter } from ".";
 import { addDays, addMinutes, addSeconds, addWeeks } from "date-fns";
 import { getPostOrCommentById, getUserExtendedFromUser, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import json2md from "json2md";
@@ -82,11 +82,6 @@ export async function addExternalSubmissionToPostCreationQueue (item: ExternalSu
     const currentStatus = await getUserStatus(item.username);
     if (currentStatus) {
         console.log(`External Submissions: User ${item.username} already has a status of ${currentStatus.userStatus}.`);
-        if (!item.submitter) {
-            // Submitted automatically, but in the database already.
-            // Need to send back initial status.
-            await addUserToTempDeclineStore(item.username);
-        }
         return false;
     }
 
@@ -130,7 +125,6 @@ export async function addExternalSubmissionToPostCreationQueue (item: ExternalSu
             }
         } else if (evaluationResults.length === 0) {
             console.log(`External Submissions: No evaluators matched for ${item.username}.`);
-            await addUserToTempDeclineStore(item.username);
             return false;
         } else if (evaluationResults.some(result => result.canAutoBan && result.metThreshold)) {
             console.log(`External Submissions: User ${item.username} met the auto-ban criteria.`);

@@ -39,32 +39,6 @@ export async function handleInstallTasks () {
 
     await checkJobsAreApplicable();
 
-    // Remove legacy redis keys
-    const obsoleteKeys = [
-        "evaluatorVariables",
-        "clientSubWikiUpdateCron",
-        "oneOffReaffirmation",
-        "EvaluatorStats",
-        "UserStore",
-        "oneOffDataMigrationDone",
-        "BioTextQueue",
-        "BioTextStatsTempStore",
-        "BioTextStatsCounts",
-        "installedSubredditsReportLastUpdated",
-        "modmailSummaryPrompt",
-        "aiPromptCache",
-        "classificationChangesLastRun",
-        "AppPermissionsCache",
-        "permissionChecksLastRun",
-        "installedSubredditsReportLastUpdated",
-        "definedHandlesStatsLastRun",
-        "BioTextAnalysisRecentlyRun",
-        "evaluatorVariablesLastRevisions",
-        "lastRemoteStatsUpdate",
-    ];
-
-    await redis.del(...obsoleteKeys);
-
     await setInstallDateIfNotSet();
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         await checkForBotSwatter();
