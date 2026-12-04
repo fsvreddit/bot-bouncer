@@ -11,6 +11,7 @@ import { PendingUserReevaluationJobData } from "../../tasks";
 const PENDING_USER_REEVALUATION_QUEUE_KEY = "pendingUserReevaluationQueue";
 
 async function queuePendingUsers () {
+    console.log("Pending User Reevaluation: Queueing pending users");
     const pendingUsers = await getFullDataStore({
         statuses: [UserStatus.Pending],
     });

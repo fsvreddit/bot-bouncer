@@ -15,6 +15,7 @@ export const handleFiveMinutelyJob = async (c: Context) => {
 
     const request = await c.req.json<TaskRequest>();
     if (await hasEventBeenHandled(`job:${request.name}`, { expiration: addSeconds(new Date(), 10) })) {
+        console.warn(`Event ${request.name} has already been handled.`);
         return c.json<TaskResponse>({ message: "Event has already been handled." }, 200);
     }
 
