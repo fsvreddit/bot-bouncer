@@ -18,10 +18,12 @@ async function queuePendingUsers () {
 
     const usernames = Object.keys(pendingUsers);
     if (usernames.length === 0) {
+        console.log("Pending User Reevaluation: No pending users found.");
         return;
     }
 
     await redis.zAdd(PENDING_USER_REEVALUATION_QUEUE_KEY, ...usernames.map(username => ({ member: username, score: Date.now() })));
+    console.log(`Pending User Reevaluation: Queued ${usernames.length} pending ${pluralize("user", usernames.length)} for reevaluation.`);
 }
 
 async function processPendingUser (username: string, evaluatorVariables: Record<string, JsonValue>) {
