@@ -28,6 +28,7 @@ const eligibleFlagsForStatus: Record<UserFlag, UserStatus[]> = {
     [UserFlag.Scammed]: [UserStatus.Pending, UserStatus.Organic],
     [UserFlag.Locked]: [UserStatus.Banned],
     [UserFlag.FutureNSFW]: [UserStatus.Organic],
+    [UserFlag.NoGrant]: [UserStatus.Banned],
 };
 
 export interface UserDetails {
