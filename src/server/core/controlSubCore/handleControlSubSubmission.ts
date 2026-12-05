@@ -44,17 +44,29 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
         return;
     }
 
-    const username = getUsernameFromUrl(event.post.url);
+    await handleControlSubSubmission({
+        postId: event.post.id as T3,
+        url: event.post.url,
+        authorName: event.author.name,
+    });
+}
+
+export async function handleControlSubSubmission (opts: {
+    postId: T3;
+    url: string;
+    authorName: string;
+}) {
+    const username = getUsernameFromUrl(opts.url);
 
     if (!username) {
-        if (await isModeratorWithCache(event.author.name)) {
+        if (await isModeratorWithCache(opts.authorName)) {
             // Allow mods to make meta submissions
             return;
         }
 
         await postSubmissionResponse({
             submissionResponse: [{ p: "Only links to user accounts are permitted here." }],
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
         return;
     }
@@ -63,29 +75,29 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
     if (!controlSubSettings.allowNewSubmissions) {
         await postSubmissionResponse({
             submissionResponse: [{ p: "Bot Bouncer is not currently accepting new submissions." }],
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
-        console.log(`New Submissions: ${event.post.id} by ${event.author.name} was removed as new submissions are not currently allowed.`);
+        console.log(`New Submissions: ${opts.postId} by ${opts.authorName} was removed as new submissions are not currently allowed.`);
         return;
     }
 
     const reporterBlacklist = new Set(controlSubSettings.reporterBlacklist.map(entry => entry.toLowerCase()));
-    if (reporterBlacklist.has(event.author.name.toLowerCase())) {
+    if (reporterBlacklist.has(opts.authorName.toLowerCase())) {
         await postSubmissionResponse({
             submissionResponse: [{ p: `You are not currently permitted to submit bots to r/${CONTROL_SUBREDDIT}. Please [message the mods](https://www.reddit.com/message/compose/?to=/r/${CONTROL_SUBREDDIT}) if you believe this is a mistake` }],
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
-        console.log(`New Submissions: ${event.post.id} by ${event.author.name} was removed as the user is blacklisted.`);
+        console.log(`New Submissions: ${opts.postId} by ${opts.authorName} was removed as the user is blacklisted.`);
         return;
     }
 
-    const submitterStatus = await getUserStatus(event.author.name);
+    const submitterStatus = await getUserStatus(opts.authorName);
     if (submitterStatus?.userStatus === UserStatus.Banned) {
         await postSubmissionResponse({
             submissionResponse: [{ p: `You are currently listed as a bot on r/${CONTROL_SUBREDDIT}, so we cannot accept submissions from you. Please [message the mods](https://www.reddit.com/message/compose/?to=/r/${CONTROL_SUBREDDIT}) if you believe this is a mistake` }],
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
-        console.log(`New Submissions: ${event.post.id} by ${event.author.name} was removed as the user is banned.`);
+        console.log(`New Submissions: ${opts.postId} by ${opts.authorName} was removed as the user is banned.`);
         return;
     }
 
@@ -97,18 +109,18 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
     if (!user) {
         await postSubmissionResponse({
             submissionResponse: [{ p: `${username} appears to be deleted, suspended or shadowbanned already, so no post will be created for it.` }],
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
-        console.log(`New Submissions: ${event.post.id} by ${event.author.name} was removed as the user does not exist.`);
+        console.log(`New Submissions: ${opts.postId} by ${opts.authorName} was removed as the user does not exist.`);
         return;
     }
 
-    if (user.username === event.author.name) {
+    if (user.username === opts.authorName) {
         await postSubmissionResponse({
             submissionResponse: [{ p: "You cannot make a submission for yourself." }],
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
-        console.log(`New Submissions: ${event.post.id} by ${event.author.name} was removed as the user attempted to submit themselves.`);
+        console.log(`New Submissions: ${opts.postId} by ${opts.authorName} was removed as the user attempted to submit themselves.`);
         return;
     }
 
@@ -122,13 +134,13 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
         if (userContent.filter(item => item.createdAt > subMonths(new Date(), controlSubSettings.maxInactivityMonths ?? 3)).length === 0) {
             await postSubmissionResponse({
                 submissionResponse: [{ p: `${markdownEscape(user.username)} has no recent content on their history, so may be retired. Submissions can only be made for active users.` }],
-                postId: event.post.id as T3,
+                postId: opts.postId,
             });
-            console.log(`New Submissions: ${event.post.id} by ${event.author.name} was removed as ${user.username} has no recent content.`);
+            console.log(`New Submissions: ${opts.postId} by ${opts.authorName} was removed as ${user.username} has no recent content.`);
             return;
         }
     } catch (error) {
-        console.error(`Error retrieving content for user ${event.author.name}:`, error);
+        console.error(`Error retrieving content for user ${user.username}:`, error);
     }
 
     const currentStatus = await getUserStatus(user.username);
@@ -144,19 +156,19 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
 
         await postSubmissionResponse({
             submissionResponse,
-            postId: event.post.id as T3,
+            postId: opts.postId,
         });
         return;
     }
 
-    const submissionPost = await reddit.getPostById(event.post.id as T3);
+    const submissionPost = await reddit.getPostById(opts.postId);
 
-    const newStatus = await userIsTrustedSubmitter(event.author.name) ? UserStatus.Banned : UserStatus.Pending;
+    const newStatus = await userIsTrustedSubmitter(opts.authorName) ? UserStatus.Banned : UserStatus.Pending;
 
     const newDetails: UserDetails = {
         userStatus: newStatus,
         lastUpdate: new Date().getTime(),
-        submitter: event.author.name,
+        submitter: opts.authorName,
         operator: context.appSlug,
         trackingPostId: "",
     };
@@ -182,13 +194,13 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
     try {
         const submission: AsyncSubmission = {
             user: getUserExtendedFromUser(user),
-            submitter: event.author.name,
+            submitter: opts.authorName,
             reportContext,
             details: newDetails,
             commentToAdd: contextComment,
             removeComment: contextComment !== undefined ? true : undefined,
             callback: {
-                postId: event.post.id,
+                postId: opts.postId,
                 comment: json2md([
                     { p: "Hi, thanks for your submission." },
                     { p: `The post tracking ${markdownEscape(user.username)} can be found [here]({{permalink}}).` },
@@ -210,24 +222,24 @@ export async function handleControlSubPostCreate (event: OnPostCreateRequest) {
 
     switch (submissionResult) {
         case PostCreationQueueResult.Queued:
-            console.log(`Queued post creation for ${username} via post by ${event.author.name}`);
+            console.log(`Queued post creation for ${username} via post by ${opts.authorName}`);
             break;
         case PostCreationQueueResult.AlreadyInDatabase:
-            console.log(`Post creation for ${username} via post by ${event.author.name} is already in the database.`);
+            console.log(`Post creation for ${username} via post by ${opts.authorName} is already in the database.`);
             submissionResponse.push({ p: "This user is already in our database." });
             break;
         case PostCreationQueueResult.AlreadyInQueue:
-            console.log(`Failed to queue post creation for ${username} via post by ${event.author.name} as it is already in the queue`);
+            console.log(`Failed to queue post creation for ${username} via post by ${opts.authorName} as it is already in the queue`);
             submissionResponse.push({ p: "This user is already in the queue to be processed having been submitted by someone else, a tracking post will appear shortly." });
             break;
         case PostCreationQueueResult.Error:
-            console.error(`Failed to queue post creation for ${username} via post by ${event.author.name}. Reason: ${submissionResult}`);
+            console.error(`Failed to queue post creation for ${username} via post by ${opts.authorName}. Reason: ${submissionResult}`);
             submissionResponse.push({ p: "An error occurred while processing your submission, please try again later." });
             break;
     }
 
     await postSubmissionResponse({
         submissionResponse,
-        postId: event.post.id as T3,
+        postId: opts.postId,
     });
 }
