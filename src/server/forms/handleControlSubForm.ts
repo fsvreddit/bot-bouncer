@@ -1,12 +1,12 @@
-import { context, Post, reddit, redis } from "@devvit/web/server";
+import { context, Post, reddit, redis, scheduler } from "@devvit/web/server";
 import { FormField, JsonObject, UiResponse } from "@devvit/web/shared";
 import { Context } from "hono";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { CLEANUP_LOG_KEY, CONTROL_SUBREDDIT, ControlSubAction, deleteUserStatus, evaluateUserAccount, FormName, getHitReasonText, getUsernameFromUrl, getUserStatus, updateAggregate } from "../core";
-import { getSummaryForUser, regenerateSummary } from "../core/controlSubCore/userSummary";
+import { CLEANUP_LOG_KEY, CONTROL_SUBREDDIT, ControlSubAction, ControlSubredditJob, deleteUserStatus, evaluateUserAccount, FormName, getHitReasonText, getUsernameFromUrl, getUserStatus, updateAggregate } from "../core";
+import { regenerateSummary } from "../core/controlSubCore/userSummary";
 import json2md from "json2md";
-import { markdownToText } from "../core/controlSubCore/modmail";
 import { getEvaluatorVariables } from "../core/userEvaluation";
+import { AsyncSummaryJobData } from "../tasks";
 
 export const handleControlSubForm = async (c: Context) => {
     const data = await c.req.json<JsonObject>();
@@ -112,25 +112,16 @@ export const handleControlSubQuerySubmissionForm = async (c: Context) => {
     });
 
     if (response.conversation.id) {
-        const message = await getSummaryForUser(username, "modmail");
-
-        const currentUser = await reddit.getCurrentUser();
-        if (currentUser) {
-            message.unshift({ hr: "" });
-            message.unshift({ p: `This query was sent by u/${currentUser.username}.` });
-        }
-
-        const modmailStrings = markdownToText(message);
-
-        for (const string of modmailStrings) {
-            await reddit.modMail.reply({
-                body: string,
+        await scheduler.runJob<AsyncSummaryJobData>({
+            name: ControlSubredditJob.AsyncSummary,
+            runAt: new Date(),
+            data: {
+                jobGuid: crypto.randomUUID(),
                 conversationId: response.conversation.id,
-                isInternal: true,
-            });
-        }
-
-        await reddit.modMail.archiveConversation(response.conversation.id);
+                username,
+                archive: true,
+            },
+        });
     }
 
     return c.json<UiResponse>({

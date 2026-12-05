@@ -1,8 +1,8 @@
-import { context, reddit, redis } from "@devvit/web/server";
-import { CONTROL_SUBREDDIT, isModeratorWithCache } from "../..";
+import { context, reddit, redis, scheduler } from "@devvit/web/server";
+import { CONTROL_SUBREDDIT, ControlSubredditJob, isModeratorWithCache } from "../..";
 import json2md from "json2md";
 import { setOverrideForSetStatusCommand } from ".";
-import { getSummaryForUser } from "../userSummary";
+import { AsyncSummaryJobData } from "../../../tasks";
 
 const CLASSIFICATION_QUERY_QUEUE = "classificationQueryQueue";
 
@@ -68,13 +68,14 @@ export async function handleClassificationQueryQueue () {
 
     if (conversationId) {
         await setOverrideForSetStatusCommand(conversationId, queryData.username);
-
-        const userSummary = await getSummaryForUser(queryData.username, "modmail");
-
-        await reddit.modMail.reply({
-            conversationId,
-            body: json2md(userSummary),
-            isInternal: true,
+        await scheduler.runJob<AsyncSummaryJobData>({
+            name: ControlSubredditJob.AsyncSummary,
+            runAt: new Date(),
+            data: {
+                jobGuid: crypto.randomUUID(),
+                conversationId,
+                username: queryData.username,
+            },
         });
     }
 

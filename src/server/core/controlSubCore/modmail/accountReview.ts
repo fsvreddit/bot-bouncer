@@ -1,13 +1,13 @@
 import { context, reddit, redis, scheduler, TaskRequest } from "@devvit/web/server";
 import { getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
-import { CONTROL_SUBREDDIT, ControlSubredditJob, getControlSubSettings, getUsernameFromUrl } from "../..";
+import { CONTROL_SUBREDDIT, ControlSubredditJob, getControlSubSettings, getUsernameFromUrl, markdownToText } from "../..";
 import { addDays, addMinutes, addSeconds } from "date-fns";
 import json2md from "json2md";
 import pluralize from "pluralize";
 import { T3 } from "@devvit/web/shared";
 import { AccountReviewJobData } from "../../../tasks";
 import { getSummaryForUser } from "../userSummary";
-import { markdownToText, storeAppealRecordsForUser } from ".";
+import { storeAppealRecordsForUser } from ".";
 
 const ACCOUNT_REVIEW_QUEUE = "accountReviewQueue";
 
@@ -116,7 +116,8 @@ export async function checkAccountsForReview (event: TaskRequest<AccountReviewJo
                 }
 
                 const modmailStrings = markdownToText(message);
-                if (modmailStrings.length === 0) {
+                const firstMessage = modmailStrings.shift();
+                if (!firstMessage) {
                     continue;
                 }
 
@@ -124,12 +125,11 @@ export async function checkAccountsForReview (event: TaskRequest<AccountReviewJo
                 const conversationId = await reddit.modMail.createModInboxConversation({
                     subject,
                     subredditId: context.subredditId,
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                    bodyMarkdown: modmailStrings[0]!,
+                    bodyMarkdown: firstMessage,
                 });
 
                 if (modmailStrings.length > 1) {
-                    for (const string of modmailStrings.slice(1)) {
+                    for (const string of modmailStrings) {
                         await reddit.modMail.reply({
                             conversationId,
                             body: string,

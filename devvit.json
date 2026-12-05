@@ -259,6 +259,7 @@
     "scheduler": {
         "tasks": {
             "accountReview": "/internal/tasks/account-review",
+            "asyncSummary": "/internal/tasks/handle-async-summary",
             "asyncWikiUpdate": "/internal/tasks/async-wiki-update",
             "autoAccountRecovery": "/internal/tasks/auto-account-recovery",
             "bioStatsUpdate": "/internal/tasks/bio-stats-update",

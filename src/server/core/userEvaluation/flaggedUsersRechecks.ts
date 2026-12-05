@@ -2,14 +2,13 @@ import { context, reddit, redis, scheduler, settings, TaskRequest, UserSocialLin
 import { getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { EvaluateBioTextDefinedHandles, EvaluateBotGroupAdvanced, EvaluateBotGroupAdvancedInternal, EvaluatePostTitleDefinedHandles, EvaluateSocialLinks } from "@fsvreddit/bot-bouncer-evaluation";
 import { addMinutes, addSeconds } from "date-fns";
-import { AppSetting, ControlSubredditJob, getControlSubSettings, getUserStatus } from "..";
+import { AppSetting, ControlSubredditJob, getControlSubSettings, getUserStatus, markdownToText } from "..";
 import pluralize from "pluralize";
 import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { getEvaluatorVariables } from "./evaluatorVariables";
 import json2md from "json2md";
 import { FlaggedRechecksQueueJobData } from "../../tasks";
 import { getSummaryForUser } from "../controlSubCore/userSummary";
-import { markdownToText } from "../controlSubCore/modmail";
 
 const FLAGGED_RECHECKS_QUEUE_KEY = "flaggedRechecksQueue";
 

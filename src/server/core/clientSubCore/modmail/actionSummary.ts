@@ -1,6 +1,6 @@
 import { context, reddit, redis, settings, ZMember } from "@devvit/web/server";
 import { addDays, format, getDay, subDays } from "date-fns";
-import { AppSetting, DigestFrequency, expireKeyAt, getUserStatus } from "../..";
+import { AppSetting, DigestFrequency, expireKeyAt, getUserStatus, markdownToText } from "../..";
 import json2md from "json2md";
 
 function getReportsKey (date: Date) {
@@ -156,14 +156,23 @@ export async function sendDigestSummary () {
     const digestConversationIdKey = "digestConvesationId";
     const existingConversationId = await redis.get(digestConversationIdKey);
 
-    if (!createNewMessage && existingConversationId) {
-        await reddit.modMail.reply({
-            conversationId: existingConversationId,
-            body: json2md(message),
-        });
-        await sendDigestSummaryComment(existingConversationId, subredditName, intervalText, digestSummaryCounts);
+    const messageTextChunks = markdownToText(message);
 
-        return;
+    if (!createNewMessage && existingConversationId) {
+        try {
+            for (const chunk of messageTextChunks) {
+                await reddit.modMail.reply({
+                    conversationId: existingConversationId,
+                    body: chunk,
+                });
+            }
+            await sendDigestSummaryComment(existingConversationId, subredditName, intervalText, digestSummaryCounts);
+            return;
+        } catch (error) {
+            const message: string = error instanceof Error ? error.message : String(error);
+            console.error("Failed to reply to existing conversation:", message);
+            await redis.del(digestConversationIdKey);
+        }
     }
 
     let subject: string;
@@ -175,10 +184,15 @@ export async function sendDigestSummary () {
         subject = `Bot Bouncer Weekly Action Summary for week ending ${format(subDays(new Date(), 1), `yyyy-MM-dd`)}, covering the last 7 days`;
     }
 
+    const firstMessage = messageTextChunks.shift();
+    if (!firstMessage) {
+        return;
+    }
+
     const params = {
         subredditId: context.subredditId,
         subject,
-        bodyMarkdown: json2md(message),
+        bodyMarkdown: firstMessage,
     };
 
     let newConversationId: string;
@@ -186,6 +200,13 @@ export async function sendDigestSummary () {
         newConversationId = await reddit.modMail.createModNotification(params);
     } else {
         newConversationId = await reddit.modMail.createModInboxConversation(params);
+    }
+
+    for (const chunk of messageTextChunks) {
+        await reddit.modMail.reply({
+            conversationId: newConversationId,
+            body: chunk,
+        });
     }
 
     await sendDigestSummaryComment(newConversationId, subredditName, intervalText, digestSummaryCounts);

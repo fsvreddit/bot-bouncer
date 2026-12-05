@@ -53,6 +53,7 @@ export enum ControlSubredditJob {
     SocialLinksStatistics = "socialLinksStatistics",
     UpdateSubmitterSuccessRate = "updateSubmitterSuccessRate",
     ProcessRenameQueue = "processRenameQueue",
+    AsyncSummary = "asyncSummary",
 }
 
 /**

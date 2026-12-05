@@ -40,6 +40,7 @@ import { handleUnprocessedSubmissionsJobJob } from "./handleUnprocessedSubmissio
 import { handleSocialLinksStatisticsJob } from "./handleSocialLinksStatistics.js";
 import { handleUpdateSubmitterSuccessRateJob } from "./handleUpdateSubmitterSuccessRate.js";
 import { handleProcessRenameQueueJob } from "./handleProcessRenameQueue.js";
+import { handleAsyncSummaryJob } from "./handleAsyncSummary.js";
 
 // Universal job data
 export { type CleanupJobData } from "./handleCleanupJob.js";
@@ -73,6 +74,7 @@ export { type UnprocessedSubmissionsJobData } from "./handleUnprocessedSubmissio
 export { type SocialLinksStatisticsJobData } from "./handleSocialLinksStatistics.js";
 export { type UpdateSubmitterSuccessRateJobData } from "./handleUpdateSubmitterSuccessRate.js";
 export { type ProcessRenameQueueJobData } from "./handleProcessRenameQueue.js";
+export { type AsyncSummaryJobData } from "./handleAsyncSummary.js";
 
 // Client sub job data
 export { type HandleClassificationChangesData } from "./handleClassificationChanges.js";
@@ -351,6 +353,12 @@ const controlSubredditTaskRoutes: DevvitRouteDefinition = [
         jobName: ControlSubredditJob.ProcessRenameQueue,
         path: "/internal/tasks/process-rename-queue",
         handler: handleProcessRenameQueueJob,
+    },
+    {
+        type: DevvitRouteType.Task,
+        jobName: ControlSubredditJob.AsyncSummary,
+        path: "/internal/tasks/handle-async-summary",
+        handler: handleAsyncSummaryJob,
     },
 ];
 

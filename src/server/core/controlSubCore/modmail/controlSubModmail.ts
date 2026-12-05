@@ -1,7 +1,7 @@
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { isT1, isT3 } from "@devvit/web/shared";
 import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { accountIsBotBouncerApp, CHECK_DATE_KEY, CONFIGURATION_DEFAULTS, ControlSubredditJob, deleteUserStatus, FLAIR_MAPPINGS, getControlSubSettings, getUserStatus, INTERNAL_BOT, isModeratorWithCache, ModmailMessage, setUserStatusAndFlair, statusOrFlagToStatusAndFlags, UserDetails } from "../..";
+import { accountIsBotBouncerApp, CHECK_DATE_KEY, CONFIGURATION_DEFAULTS, ControlSubredditJob, deleteUserStatus, FLAIR_MAPPINGS, getControlSubSettings, getUserStatus, INTERNAL_BOT, isModeratorWithCache, markdownToText, ModmailMessage, setUserStatusAndFlair, statusOrFlagToStatusAndFlags, UserDetails } from "../..";
 import { count } from "@wordpress/wordcount";
 import { AppealOutcomeType, clearRespondToFurtherMessagesFlag, getAppealConfig, getMatchedAppealConfig, getRespondToFurtherMessagesFlag, handleAppeal, storeAppealRecordsForUser } from "./appealHandling";
 import { addDays, addSeconds, addWeeks, format, subMinutes } from "date-fns";
@@ -256,29 +256,6 @@ export async function handleControlSubredditModmail (modmail: ModmailMessage) {
             });
         }
     }
-}
-
-export function markdownToText (markdown: json2md.DataObject[], limit = 5000): string[] {
-    const text = json2md(markdown);
-    if (text.length < limit) {
-        return [text];
-    }
-
-    const chunks: string[] = [];
-
-    let workingChunk = "";
-    for (const line of text.split("\n")) {
-        if (workingChunk.length + line.length + 1 > limit) {
-            chunks.push(workingChunk);
-            workingChunk = "";
-        }
-        workingChunk += line + "\n";
-    }
-    if (workingChunk.length > 0) {
-        chunks.push(workingChunk);
-    }
-
-    return chunks;
 }
 
 async function handleModmailFromUser (modmail: ModmailMessage) {

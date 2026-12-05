@@ -5,6 +5,7 @@ import { addDays, addHours, formatDuration, intervalToDuration } from "date-fns"
 import { deflate, inflate } from "pako";
 import { getControlSubSettings } from "./controlSubSettings";
 import { createHash } from "crypto";
+import json2md from "json2md";
 
 export function getUsernameFromUrl (url: string) {
     const urlRegex = /reddit\.com\/u(?:ser)?\/([\w_-]+)\/?(?:[?/].+)?$/i;
@@ -252,4 +253,27 @@ export function statusOrFlagToStatusAndFlags (statusOrFlag: UserStatus | UserFla
 
 export function sha256hash (input: string): string {
     return createHash("sha256").update(input).digest("hex");
+}
+
+export function markdownToText (markdown: json2md.DataObject[], limit = 8000): string[] {
+    const text = json2md(markdown);
+    if (text.length < limit) {
+        return [text];
+    }
+
+    const chunks: string[] = [];
+
+    let workingChunk = "";
+    for (const line of text.split("\n")) {
+        if (workingChunk.length + line.length + 1 > limit) {
+            chunks.push(workingChunk);
+            workingChunk = "";
+        }
+        workingChunk += line + "\n";
+    }
+    if (workingChunk.length > 0) {
+        chunks.push(workingChunk);
+    }
+
+    return chunks;
 }

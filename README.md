@@ -48,6 +48,10 @@ If an account was banned by Bot Bouncer on a sub but successfully appeals via r/
 
 # Latest Changes
 
+## v1.38.0
+
+* Fixed an issue that can cause digest summaries to not send if the "new message per summary" option is off
+
 ## v1.37.0
 
 * Fix default text used on modmails so that they reference Bot Bouncer correctly
