@@ -7,7 +7,6 @@ import { handlePostAccountsForEvaluation } from "./postAccountsForEvaluation.js"
 import { handlePostSetCleanup } from "./postSetCleanup.js";
 import { handlePostUpdateStats } from "./postUpdateStats.js";
 import { handlePostAutoSubsList } from "./autoSubsList.js";
-import { handlePostControlSubJobs } from "./controlSubJobManagement.js";
 import { handleGetAutoSubsList } from "./autoSubsList.js";
 import { handleGetRecentContentForUser } from "./getRecentContentForUser.js";
 import { handlePostWikiPageUpdate } from "./postWikiPageUpdate.js";
@@ -54,12 +53,6 @@ export const externalEndpointRoutes: DevvitRouteDefinition = [
         method: "POST",
         path: "/external/wiki-page-update",
         handler: handlePostWikiPageUpdate,
-    },
-    {
-        type: DevvitRouteType.ExternalEndpoint,
-        method: "POST",
-        path: "/external/control-sub-jobs",
-        handler: handlePostControlSubJobs,
     },
     {
         type: DevvitRouteType.ExternalEndpoint,
