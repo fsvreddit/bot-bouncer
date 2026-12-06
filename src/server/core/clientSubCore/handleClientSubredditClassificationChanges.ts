@@ -10,7 +10,7 @@ import { fromPairs } from "lodash-es";
 
 const UNBAN_WHITELIST = "UnbanWhitelist";
 const BAN_STORE = "BanStore";
-const RECLASSIFICATION_QUEUE = "ReclassificationQueue";
+const LOCAL_RECLASSIFICATION_QUEUE = "ReclassificationQueue";
 const NO_PERMISSIONS_QUEUE = "NoPermissionsQueue";
 
 export async function recordBan (username: string) {
@@ -314,7 +314,7 @@ export async function queueRecentReclassifications () {
     let processedUntil = now;
 
     if (recentlyChangedUsers.length > 0) {
-        await redis.zAdd(RECLASSIFICATION_QUEUE, ...recentlyChangedUsers);
+        await redis.zAdd(LOCAL_RECLASSIFICATION_QUEUE, ...recentlyChangedUsers);
         console.log(`Classification Update: Queued ${recentlyChangedUsers.length} ${pluralize("user", recentlyChangedUsers.length)} for reclassification.`);
         processedUntil = new Date(Math.max(...recentlyChangedUsers.map(u => u.score)) + 1);
     }
@@ -386,7 +386,7 @@ async function reinstateItemsFromNoPermissionsQueue () {
         return;
     }
 
-    await redis.zAdd(RECLASSIFICATION_QUEUE, ...items);
+    await redis.zAdd(LOCAL_RECLASSIFICATION_QUEUE, ...items);
     await redis.zRem(NO_PERMISSIONS_QUEUE, items.map(item => item.member));
 }
 
@@ -413,11 +413,11 @@ export async function handleClassificationChanges (event: TaskRequest<HandleClas
     // Prioritize users who were reclassified in the last 5 minutes, but also include any
     // users who were reclassified while this job was running to ensure no users are missed.
     const items = [
-        ...await redis.zRange(RECLASSIFICATION_QUEUE, fiveMinutesAgo, Date.now(), { by: "score" }),
-        ...await redis.zRange(RECLASSIFICATION_QUEUE, 0, fiveMinutesAgo - 1, { by: "score" }),
+        ...await redis.zRange(LOCAL_RECLASSIFICATION_QUEUE, fiveMinutesAgo, Date.now(), { by: "score" }),
+        ...await redis.zRange(LOCAL_RECLASSIFICATION_QUEUE, 0, fiveMinutesAgo - 1, { by: "score" }),
     ];
 
-    const totalCount = await redis.zCard(RECLASSIFICATION_QUEUE);
+    const totalCount = await redis.zCard(LOCAL_RECLASSIFICATION_QUEUE);
     if (items.length === 0) {
         console.log("Classification Update: No users in reclassification queue.");
         return;
@@ -458,7 +458,7 @@ export async function handleClassificationChanges (event: TaskRequest<HandleClas
             await handleReclassificationWithoutPermissions(username, status);
         }
 
-        await redis.zRem(RECLASSIFICATION_QUEUE, [username]);
+        await redis.zRem(LOCAL_RECLASSIFICATION_QUEUE, [username]);
         processed++;
     }
 
