@@ -425,7 +425,8 @@ export async function handleClassificationChanges (event: TaskRequest<HandleClas
         console.log(`Classification Update: Processing ${items.length} of ${totalCount} ${pluralize("user", totalCount)} in reclassification queue for ${subredditName}.`);
     }
 
-    const appHasPermissions = await appAccountHasPermissions();
+    const appHasPermissions = event.data.appAccountHasPermissions ?? await appAccountHasPermissions();
+    const subIsBanned = event.data.subredditIsBanned ?? await subredditIsBanned();
 
     const controlSubSettings = await getControlSubSettings();
     if (controlSubSettings.clientReclassificationDisabled) {
@@ -452,7 +453,7 @@ export async function handleClassificationChanges (event: TaskRequest<HandleClas
 
         const status = effectiveStatus(currentStatus);
 
-        if (appHasPermissions) {
+        if (appHasPermissions && !subIsBanned) {
             await handleReclassificationWithPermissions(username, status, subredditName, appSettings, controlSubSettings);
         } else {
             await handleReclassificationWithoutPermissions(username, status);
@@ -466,7 +467,12 @@ export async function handleClassificationChanges (event: TaskRequest<HandleClas
         await scheduler.runJob<HandleClassificationChangesData>({
             name: ClientSubredditJob.HandleClassificationChanges,
             runAt: addSeconds(new Date(), 5),
-            data: { firstRun: false, jobGuid: crypto.randomUUID() },
+            data: {
+                firstRun: false,
+                jobGuid: crypto.randomUUID(),
+                appAccountHasPermissions: appHasPermissions,
+                subredditIsBanned: subIsBanned,
+            },
         });
     } else {
         console.log(`Classification Update: All ${processed} ${pluralize("user", processed)} in reclassification queue processed.`);
@@ -490,6 +496,11 @@ async function appAccountHasPermissions (): Promise<boolean> {
 
     await redis.set(APP_PERMISSIONS_CACHE_KEY, JSON.stringify(hasPerms), { expiration: addDays(new Date(), 1) });
     return hasPerms;
+}
+
+async function subredditIsBanned (): Promise<boolean> {
+    const subInfo = await reddit.getSubredditInfoByName(context.subredditName);
+    return Object.keys(subInfo).length === 0;
 }
 
 export async function clearAppPermissionsCache () {

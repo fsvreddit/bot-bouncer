@@ -51,6 +51,7 @@ If an account was banned by Bot Bouncer on a sub but successfully appeals via r/
 ## v1.38.0
 
 * Fixed an issue that can cause digest summaries to not send if the "new message per summary" option is off
+* Reduce data usage on subreddits with Bot Bouncer installed but that have been subsequently banned
 
 ## v1.37.0
 

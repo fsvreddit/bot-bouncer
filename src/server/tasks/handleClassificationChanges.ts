@@ -5,6 +5,8 @@ import { handleClassificationChanges } from "../core";
 export type HandleClassificationChangesData = {
     firstRun: boolean;
     jobGuid: string;
+    appAccountHasPermissions?: boolean;
+    subredditIsBanned?: boolean;
 };
 
 export const handleClassificationChangesJob = async (c: Context) => {
