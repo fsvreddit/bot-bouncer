@@ -10,6 +10,7 @@ import { handlePostAutoSubsList } from "./autoSubsList.js";
 import { handleGetAutoSubsList } from "./autoSubsList.js";
 import { handleGetRecentContentForUser } from "./getRecentContentForUser.js";
 import { handlePostWikiPageUpdate } from "./postWikiPageUpdate.js";
+import { handlePostUpdateConfig } from "./postUpdateConfig.js";
 
 export const externalEndpointRoutes: DevvitRouteDefinition = [
     {
@@ -77,5 +78,11 @@ export const externalEndpointRoutes: DevvitRouteDefinition = [
         method: "GET",
         path: "/external/recent-content-for-user",
         handler: handleGetRecentContentForUser,
+    },
+    {
+        type: DevvitRouteType.ExternalEndpoint,
+        method: "POST",
+        path: "/external/update-config",
+        handler: handlePostUpdateConfig,
     },
 ];

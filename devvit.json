@@ -61,6 +61,10 @@
             "autoSubList": {
                 "endpoint": "/external/auto-subs-list",
                 "scopes": ["global"]
+            },
+            "postUpdateConfig": {
+                "endpoint": "/external/update-config",
+                "scopes": ["global"]
             }
         }
     },
