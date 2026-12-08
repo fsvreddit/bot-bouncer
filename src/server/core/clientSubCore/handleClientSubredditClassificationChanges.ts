@@ -110,6 +110,11 @@ async function handleSetOrganic (username: string, subredditName: string, settin
         return;
     }
 
+    const userBannedByApp = await wasUserBannedByApp(username);
+    if (!userBannedByApp) {
+        return;
+    }
+
     const contentToReinstate: string[] = [];
 
     const removedItems = await redis.hGetAll(`removedItems:${username}`);
@@ -132,11 +137,6 @@ async function handleSetOrganic (username: string, subredditName: string, settin
         }));
         await redis.del(`lockedItems:${username}`);
         console.log(`Classification Update: Unlocked ${lockedItemIds.length} ${pluralize("item", lockedItemIds.length)} for ${username}`);
-    }
-
-    const userBannedByApp = await wasUserBannedByApp(username);
-    if (!userBannedByApp) {
-        return;
     }
 
     if (await isBanned(subredditName, username)) {
@@ -168,13 +168,13 @@ async function handleSetBanned (username: string, subredditName: string, setting
         return;
     }
 
-    const isCurrentlyBanned = await isBanned(subredditName, username);
-    if (isCurrentlyBanned) {
-        console.log(`Classification Update: ${username} is already banned on ${subredditName}.`);
+    if (!await hasUserCreatedContentRecently(username)) {
         return;
     }
 
-    if (!await hasUserCreatedContentRecently(username)) {
+    const isCurrentlyBanned = await isBanned(subredditName, username);
+    if (isCurrentlyBanned) {
+        console.log(`Classification Update: ${username} is already banned on ${subredditName}.`);
         return;
     }
 
