@@ -499,8 +499,13 @@ async function appAccountHasPermissions (): Promise<boolean> {
 }
 
 async function subredditIsBanned (): Promise<boolean> {
-    const subInfo = await reddit.getSubredditInfoByName(context.subredditName);
-    return Object.keys(subInfo).length === 0;
+    try {
+        const subInfo = await reddit.getSubredditInfoByName(context.subredditName);
+        return Object.keys(subInfo).length === 0;
+    } catch (error) {
+        console.error("Error checking if subreddit is banned:", error);
+        return false;
+    }
 }
 
 export async function clearAppPermissionsCache () {
