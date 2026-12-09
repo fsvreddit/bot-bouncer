@@ -17,7 +17,7 @@
     "@devvit/shared-types": "0.15.7",
     "@devvit/start": "0.15.7",
     "@devvit/web": "0.15.7",
-    "@fsvreddit/bot-bouncer-evaluation": "^0.9.9",
+    "@fsvreddit/bot-bouncer-evaluation": "^0.9.10",
     "@fsvreddit/bot-bouncer-types": "^1.0.13",
     "@fsvreddit/fsv-devvit-web-helpers": "^0.2.8",
     "@hono/node-server": "^2.1.4",
