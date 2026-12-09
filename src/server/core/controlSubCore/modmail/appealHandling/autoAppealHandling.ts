@@ -6,7 +6,6 @@ import { parseAllDocuments } from "yaml";
 import json2md from "json2md";
 import { addMinutes, addSeconds, addWeeks, differenceInMonths, format, getYear, subDays, subMinutes } from "date-fns";
 import { AppealConfig, appealConfigSchema, UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { getUserExtended, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
 import { getEvaluatorVariables } from "../../../userEvaluation";
 import { sendMessageOnDelay } from "../delayedSend";
 import { recordAppealHandled } from "../../statistics";
@@ -399,10 +398,9 @@ export async function getMatchedAppealConfig (username: string, userDetails: Use
         return;
     }
 
+    const user = appealConfig.some(config => config.bioRegex !== undefined || config["~bioRegex"] !== undefined || config.socialLinkRegex !== undefined || config["~socialLinkRegex"] !== undefined) ? await reddit.getUserByUsername(username) : undefined;
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-    const user = appealConfig.some(config => config.bioRegex || config["~bioRegex"]) ? await getUserExtended(username) : undefined;
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-    const socialLinks = appealConfig.some(config => config.socialLinkRegex || config["~socialLinkRegex"]) ? await getUserSocialLinks(username) : [];
+    const socialLinks = appealConfig.some(config => config.socialLinkRegex || config["~socialLinkRegex"]) ? await user?.getSocialLinks() ?? [] : [];
 
     const originalBio = await redis.hGet(BIO_TEXT_STORE, username);
     const originalSocialLinks = await redis.hGet(SOCIAL_LINKS_STORE, username)
@@ -533,14 +531,14 @@ export async function getMatchedAppealConfig (username: string, userDetails: Use
             }
 
             if (config.bioRegex) {
-                if (!user?.userDescription) {
+                if (!user?.about) {
                     if (debug) {
                         console.log(`Appeals: bioRegex cannot match due to lack of current bio for ${config.name}`);
                     }
                     continue;
                 }
 
-                if (!regexes.bioRegex?.some(regex => regex.test(user.userDescription ?? ""))) {
+                if (!regexes.bioRegex?.some(regex => regex.test(user.about))) {
                     if (debug) {
                         console.log(`Appeals: bioRegex did not match for ${config.name}`);
                     }
@@ -548,8 +546,8 @@ export async function getMatchedAppealConfig (username: string, userDetails: Use
                 }
             }
 
-            if (config["~bioRegex"] && user?.userDescription) {
-                if (regexes["~bioRegex"]?.some(regex => regex.test(user.userDescription ?? ""))) {
+            if (config["~bioRegex"] && user?.about) {
+                if (regexes["~bioRegex"]?.some(regex => regex.test(user.about))) {
                     if (debug) {
                         console.log(`Appeals: ~bioRegex matched current bio for ${config.name}`);
                     }
