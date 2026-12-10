@@ -48,10 +48,12 @@ export const handleControlSubredditMenu = async (request: MenuItemRequest): Prom
 
     actions.push({ label: "Check current evaluation", value: ControlSubAction.CheckCurrentEvaluation });
 
-    actions.push({
-        label: "Remove record for user after valid takedown request",
-        value: ControlSubAction.RemoveRecordForUser,
-    });
+    if (currentStatus.userStatus === UserStatus.Organic) {
+        actions.push({
+            label: "Remove record for user after valid takedown request",
+            value: ControlSubAction.RemoveRecordForUser,
+        });
+    }
 
     const fields: FormField[] = [
         {
