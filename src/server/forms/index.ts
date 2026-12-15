@@ -1,7 +1,7 @@
 import { DevvitRouteDefinition, DevvitRouteType } from "devvit-routes-helper";
 import { FormName } from "../core/types.js";
 import { handleReportForm, handleQueryForm } from "./handleClientSubForm.js";
-import { handleControlSubForm, handleControlSubQuerySubmissionForm, handleShowCurrentEvaluationResultsForm } from "./handleControlSubForm.js";
+import { handleControlSubForm, handleControlSubQuerySubmissionForm, handleShowInformationForm } from "./handleControlSubForm.js";
 
 export const formRoutes: DevvitRouteDefinition = [
     {
@@ -30,8 +30,8 @@ export const formRoutes: DevvitRouteDefinition = [
     },
     {
         type: DevvitRouteType.Form,
-        formName: FormName.ShowCurrentEvaluationForm,
-        path: "/internal/forms/show-current-evaluation-form",
-        handler: handleShowCurrentEvaluationResultsForm,
+        formName: FormName.ShowInformationForm,
+        path: "/internal/forms/show-information-form",
+        handler: handleShowInformationForm,
     },
 ];

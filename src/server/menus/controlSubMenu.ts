@@ -52,6 +52,7 @@ export const handleControlSubredditMenu = async (request: MenuItemRequest): Prom
     }
 
     actions.push({ label: "Check current evaluation", value: ControlSubAction.CheckCurrentEvaluation });
+    actions.push({ label: "Show user summary", value: ControlSubAction.ShowUserSummary });
 
     if (currentStatus.userStatus === UserStatus.Organic) {
         actions.push({

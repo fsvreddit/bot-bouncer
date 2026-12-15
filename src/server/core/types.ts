@@ -23,7 +23,7 @@ export enum FormName {
     ClientSubQueryUser = "clientSubQueryUser",
     ControlSubForm = "controlSubForm",
     ControlSubQuerySubmissionForm = "controlSubQuerySubmissionForm",
-    ShowCurrentEvaluationForm = "showCurrentEvaluationForm",
+    ShowInformationForm = "showInformationForm",
 }
 
 export enum ControlSubAction {
@@ -31,4 +31,5 @@ export enum ControlSubAction {
     QuerySubmission = "querySubmission",
     RemoveRecordForUser = "removeRecordForUser",
     CheckCurrentEvaluation = "checkCurrentEvaluation",
+    ShowUserSummary = "showUserSummary",
 }

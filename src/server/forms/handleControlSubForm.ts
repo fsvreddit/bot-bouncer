@@ -3,7 +3,7 @@ import { FormField, JsonObject, UiResponse } from "@devvit/web/shared";
 import { Context } from "hono";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { CLEANUP_LOG_KEY, CONTROL_SUBREDDIT, ControlSubAction, ControlSubredditJob, deleteUserStatus, evaluateUserAccount, FormName, getHitReasonText, getUsernameFromUrl, getUserStatus, updateAggregate } from "../core";
-import { regenerateSummary } from "../core/controlSubCore/userSummary";
+import { getSummaryForUser, regenerateSummary } from "../core/controlSubCore/userSummary";
 import json2md from "json2md";
 import { getEvaluatorVariables } from "../core/userEvaluation";
 import { AsyncSummaryJobData } from "../tasks";
@@ -60,6 +60,8 @@ export const handleControlSubForm = async (c: Context) => {
             return c.json<UiResponse>(await handleRemoveRecordForUser(username, post));
         case ControlSubAction.CheckCurrentEvaluation:
             return c.json<UiResponse>(await reevaluateUserAccount(username));
+        case ControlSubAction.ShowUserSummary:
+            return c.json<UiResponse>(await showUserSummary(username));
         default:
             return c.json<UiResponse>({
                 showToast: "You must select an action",
@@ -192,7 +194,7 @@ async function reevaluateUserAccount (username: string): Promise<UiResponse> {
 
     return {
         showForm: {
-            name: FormName.ShowCurrentEvaluationForm,
+            name: FormName.ShowInformationForm,
             form: {
                 title: "Evaluation Results",
                 fields,
@@ -201,4 +203,26 @@ async function reevaluateUserAccount (username: string): Promise<UiResponse> {
     };
 }
 
-export const handleShowCurrentEvaluationResultsForm = (c: Context) => c.json<UiResponse>({ });
+async function showUserSummary (username: string): Promise<UiResponse> {
+    const userSummary = await getSummaryForUser(username, "modmail");
+
+    return {
+        showForm: {
+            name: FormName.ShowInformationForm,
+            form: {
+                title: `Summary for u/${username}`,
+                fields: [
+                    {
+                        type: "paragraph",
+                        label: "User Summary",
+                        name: "userSummary",
+                        lineHeight: 10,
+                        defaultValue: json2md(userSummary),
+                    },
+                ],
+            },
+        },
+    };
+}
+
+export const handleShowInformationForm = (c: Context) => c.json<UiResponse>({ });

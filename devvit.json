@@ -349,6 +349,6 @@
         "clientSubQueryUser": "/internal/forms/client-sub-query-user",
         "controlSubForm": "/internal/forms/control-sub-form",
         "controlSubQuerySubmissionForm": "/internal/forms/control-sub-query-submission-form",
-        "showCurrentEvaluationForm": "/internal/forms/show-current-evaluation-form"
+        "showInformationForm": "/internal/forms/show-information-form"
     }
 }
