@@ -29,7 +29,12 @@ export const handleControlSubredditMenu = async (request: MenuItemRequest): Prom
     }
 
     const title = `Status for u/${username}`;
-    let description = `Current status: ${currentStatus.userStatus}.`;
+    let description = `Current status: ${currentStatus.userStatus}`;
+    if (currentStatus.userStatus === UserStatus.Purged && currentStatus.lastStatus) {
+        description += ` (was: ${currentStatus.lastStatus}).`;
+    } else {
+        description += ".";
+    }
     if (currentStatus.submitter) {
         description += ` Reported by u/${currentStatus.submitter}.`;
     }
