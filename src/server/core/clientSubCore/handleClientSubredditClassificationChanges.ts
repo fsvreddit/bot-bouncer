@@ -190,19 +190,15 @@ async function handleSetBanned (username: string, subredditName: string, setting
         return;
     }
 
-    const userContextItems = await redis.hKeys(`userContextItems:${username}`);
-    for (const itemId of userContextItems) {
-        if (!userContent.some(item => item.id === itemId)) {
-            console.log(`Classification Update: Adding context item ${itemId} for ${username}`);
-            userContent.unshift(await getPostOrCommentById(itemId as T1 | T3));
+    const expectedContentIds = await getUserRecentContentIds(username);
+    for (const contentId of expectedContentIds) {
+        if (!userContent.some(item => item.id === contentId)) {
+            console.log(`Classification Update: Adding expected content item ${contentId} for ${username}`);
+            userContent.unshift(await getPostOrCommentById(contentId));
         }
     }
 
     const recentLocalContent = userContent.filter(item => item.subredditName === subredditName && item.createdAt > subWeeks(new Date(), 1));
-
-    if (recentLocalContent.length === 0) {
-        return;
-    }
 
     if (recentLocalContent.some(item => item.distinguishedBy)) {
         console.log(`Classification Update: ${username} has distinguished content on ${subredditName}. Skipping.`);
@@ -228,7 +224,7 @@ async function handleSetBanned (username: string, subredditName: string, setting
         return;
     }
 
-    const removableContent = recentLocalContent.filter(item => !item.spam && !item.removed);
+    const removableContent = recentLocalContent.filter(item => !item.removed);
 
     const [actionToTake] = settings[AppSetting.Action] as ActionType[] | undefined ?? [ActionType.Ban];
     if (actionToTake === ActionType.Ban) {
@@ -516,14 +512,35 @@ function getUserContentCreationKey (username: string): string {
     return `userCreatedContentRecently:${username}`;
 }
 
+function getUserRecentContentKey (username: string): string {
+    return `userRecentContent:${username}`;
+}
+
 const IN_GRACE_PERIOD_KEY = "InContentCreationGracePeriod";
 
-export async function recordUserContentCreation (username: string) {
-    await redis.set(getUserContentCreationKey(username), "", { expiration: addDays(new Date(), 7) });
+export async function recordUserContentCreation (username: string, targetId: T1 | T3) {
+    await redis.set(getUserContentCreationKey(username), Date.now().toString(), { expiration: addDays(new Date(), 7) });
+    await redis.zAdd(getUserRecentContentKey(username), { member: targetId, score: Date.now() });
+    await expireKeyAt(getUserRecentContentKey(username), addDays(new Date(), 7));
+    await redis.zRemRangeByScore(getUserRecentContentKey(username), 0, subDays(new Date(), 7).getTime());
 }
 
 async function hasUserCreatedContentRecently (username: string): Promise<boolean> {
     return redis.exists(getUserContentCreationKey(username), IN_GRACE_PERIOD_KEY).then(exists => exists !== 0);
+}
+
+async function getUserRecentContentIds (username: string): Promise<(T1 | T3)[]> {
+    const content = await redis.zRange(getUserRecentContentKey(username), subDays(new Date(), 7).getTime(), Date.now(), { by: "score" })
+        .then(res => res.map(item => item.member as T1 | T3));
+
+    const recentContextItems = await redis.hKeys(`userContextItems:${username}`) as (T1 | T3)[];
+    for (const item of recentContextItems) {
+        if (!content.includes(item)) {
+            content.push(item);
+        }
+    }
+
+    return content;
 }
 
 export async function storeRecordOfContentCreationGracePeriod () {

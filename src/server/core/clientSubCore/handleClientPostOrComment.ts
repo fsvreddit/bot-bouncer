@@ -26,7 +26,7 @@ export async function handleClientPostCreate (event: OnPostCreateRequest) {
 
     console.log(`Content Create: PostCreate ${event.post.id} by ${event.author.name}`);
 
-    await recordUserContentCreation(event.author.name);
+    await recordUserContentCreation(event.author.name, event.post.id as T3);
 
     if (event.author.name === "AutoModerator" || event.author.name === `${context.subredditName}-ModTeam`) {
         return;
@@ -76,7 +76,7 @@ export async function handleClientCommentCreate (event: OnCommentCreateRequest) 
 
     await checkAndQueueRenamedUser(fixedEvent.author);
 
-    await recordUserContentCreation(fixedEvent.author.name);
+    await recordUserContentCreation(fixedEvent.author.name, fixedEvent.comment.id as T1);
 
     if (fixedEvent.author.name === "AutoModerator" || fixedEvent.author.name === `${context.subredditName}-ModTeam`) {
         return;
@@ -289,7 +289,7 @@ async function handleContentCreation (username: string, currentStatus: UserDetai
         }
 
         const removedByMod = await redis.get(`removedbymod:${targetId}`);
-        if (!removedByMod || removedByMod === "AutoModerator" || removedByMod === "reddit") {
+        if (!removedByMod || removedByMod === "AutoModerator" || removedByMod === "automod-neo" || removedByMod === "reddit") {
             promises.push(reddit.remove(targetId, false));
             if (appSettings[AppSetting.LockContentWhenRemoving]) {
                 const target = await getPostOrCommentById(targetId);

@@ -42,7 +42,6 @@ async function handleModActionClientSub (event: OnModActionRequest) {
      */
     const actions = ["removecomment", "removelink", "spamcomment", "spamlink"];
     if (actions.includes(event.action) && event.moderator?.name && event.moderator.name !== context.appSlug && event.targetUser) {
-        await redis.del(`removed:${event.targetUser.name}`);
         let targetId: string | undefined;
         if (event.action === "removecomment" || event.action === "spamcomment") {
             targetId = event.targetComment?.id;

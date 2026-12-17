@@ -397,7 +397,7 @@ export async function handleDeletedAccountControlSub (username: string, userDeta
 async function handleDeletedAccountClientSub (username: string) {
     await removeRecordOfBan(username);
     await removeWhitelistUnban(username);
-    await redis.del(`removed:${username}`, `removedItems:${username}`, `lockedItems:${username}`);
+    await redis.del(`removedItems:${username}`, `lockedItems:${username}`);
 }
 
 async function getLatestContentDate (username: string): Promise<number | undefined> {

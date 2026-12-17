@@ -48,6 +48,10 @@ If an account was banned by Bot Bouncer on a sub but successfully appeals via r/
 
 # Latest Changes
 
+## v1.39.0 (Coming soon)
+
+* Fixed an issue that would prevent Bot Bouncer from removing posts or comments that had been filtered by Reddit
+
 ## v1.38.0
 
 * Fixed an issue that can cause digest summaries to not send if the "new message per summary" option is off
