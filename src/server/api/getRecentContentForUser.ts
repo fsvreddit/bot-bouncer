@@ -14,18 +14,27 @@ export const handleGetRecentContentForUser = async (c: Context): Promise<Respons
         return c.json({ error: "Username is required" }, 400);
     }
 
-    const [posts, comments] = await Promise.all([
-        reddit.getPostsByUser({
-            username,
-            limit: 100,
-            sort: "new",
-        }).all(),
-        reddit.getCommentsByUser({
-            username,
-            limit: 100,
-            sort: "new",
-        }).all(),
-    ]);
+    let posts: Post[];
+    let comments: Comment[];
+
+    try {
+        [posts, comments] = await Promise.all([
+            reddit.getPostsByUser({
+                username,
+                limit: 100,
+                sort: "new",
+            }).all(),
+            reddit.getCommentsByUser({
+                username,
+                limit: 100,
+                sort: "new",
+            }).all(),
+        ]);
+    } catch (error) {
+        console.error(`External Endpoints: Failed to fetch recent content for user ${username}`, error);
+        return c.json({ error: "Failed to fetch recent content" }, 500);
+    }
+
 
     return c.json<ResponseData>({
         posts: posts.map(mapPostToReducedPost),
