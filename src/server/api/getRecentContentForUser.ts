@@ -9,7 +9,7 @@ interface ResponseData {
 
 export const handleGetRecentContentForUser = async (c: Context): Promise<Response> => {
     /*
-     * A note for reviewers. This is not used at all outside of the Reddit ecosystem.
+     * A note for reviewers. This is not used at all outside of the Bot Bouncer ecosystem.
      * It's only use is within the companion app `bot-bouncer-int`, where if bot-bouncer-int
      * cannot see account history but `bot-bouncer` can, it will use this endpoint to fetch
      * recent user content to help maintain statistics and analytics.
