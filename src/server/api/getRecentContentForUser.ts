@@ -8,6 +8,12 @@ interface ResponseData {
 }
 
 export const handleGetRecentContentForUser = async (c: Context): Promise<Response> => {
+    /*
+     * A note for reviewers. This is not used at all outside of the Reddit ecosystem.
+     * It's only use is within the companion app `bot-bouncer-int`, where if bot-bouncer-int
+     * cannot see account history but `bot-bouncer` can, it will use this endpoint to fetch
+     * recent user content to help maintain statistics and analytics.
+     */
     const username = c.req.query("username");
 
     if (!username) {
@@ -34,7 +40,6 @@ export const handleGetRecentContentForUser = async (c: Context): Promise<Respons
         console.error(`External Endpoints: Failed to fetch recent content for user ${username}`, error);
         return c.json({ error: "Failed to fetch recent content" }, 500);
     }
-
 
     return c.json<ResponseData>({
         posts: posts.map(mapPostToReducedPost),
