@@ -70,4 +70,4 @@ For older versions, please see the [full changelog](https://github.com/fsvreddit
 * `api.redgifs.com` - used for some account evaluation purposes
 * `discord.com`/`discordapp.com` - used by the r/BotBouncer team for alerts relating to Bot Bouncer moderation
 * `bot-bouncer-cw3lhd-external.devvit.net` - used to submit potential bots from installed instances of Bot Bouncer to the instance running on r/BotBouncer
-* `api.github.com` - in future, Bot Bouncer will store its configuration in GitHub, so this is needed to fetch new versions of that configuration. Access will be read-only and Bot Bouncer will not send any data to GitHub.
+* `api.github.com` - Bot Bouncer stores its configuration in GitHub, so this is needed to fetch new versions of that configuration. Access is read-only and Bot Bouncer does not send any user data to GitHub.
