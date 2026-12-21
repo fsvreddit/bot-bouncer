@@ -16,6 +16,7 @@ async function postSubmissionResponse (opts: {
     if (submissionResponse.length > 0) {
         submissionResponse.unshift({ p: "Hi, thanks for your submission." });
         submissionResponse.push({ p: `Your post has been removed, and can be deleted.` });
+        submissionResponse.push({ p: "**Warning**: some users reporting bots via posts on r/BotBouncer have had unjust enforcement action taken on them by Admin. Consider using the three-dot menu on r/BotBouncer (not available on Old Reddit) to report accounts instead." });
         const newComment = await reddit.submitComment({
             id: postId,
             text: json2md(submissionResponse),
