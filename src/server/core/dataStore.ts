@@ -1,5 +1,5 @@
 import { context, CreateModNoteOptions, reddit, redis, RedisClient, UserSocialLink, ZMember } from "@devvit/web/server";
-import { isT1, isT3, T3 } from "@devvit/web/shared";
+import { isT3, T3 } from "@devvit/web/shared";
 import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { hGetAllChunked } from "./redisHelpers";
 import { CONTROL_SUBREDDIT } from "./constants";
@@ -170,7 +170,7 @@ export async function setUserStatus (username: string, details: UserDetails) {
         throw new Error(`Unauthorized: Only the control subreddit can set user status.`);
     }
 
-    if (!isT3(details.trackingPostId) && !isT1(details.trackingPostId)) {
+    if (!isT3(details.trackingPostId)) {
         throw new Error(`Tracking post ID is missing or invalid for ${username}: ${details.trackingPostId}!`);
     }
 
