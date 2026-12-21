@@ -3,7 +3,7 @@ import { ActionType, AppSetting, ClientSubredditJob, CONFIGURATION_DEFAULTS, exp
 import { ControlSubSettings, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { T1, T3 } from "@devvit/web/shared";
 import pluralize from "pluralize";
-import { getPostOrCommentById, getUserOrUndefined, hasPermissions, hasEventBeenHandled, isBanned, isContributor } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getPostOrCommentById, getUserOrUndefined, hasPermissions, hasEventBeenHandled, isBanned, isContributor, getCommentsAndPostsByUserWithRetry } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addDays, addMinutes, addSeconds, formatDate, subDays, subMinutes, subWeeks } from "date-fns";
 import { HandleClassificationChangesData } from "../../tasks";
 import { fromPairs } from "lodash-es";
@@ -180,12 +180,12 @@ async function handleSetBanned (username: string, subredditName: string, setting
 
     let userContent: (Comment | Post)[];
     try {
-        userContent = await reddit.getCommentsAndPostsByUser({
+        userContent = await getCommentsAndPostsByUserWithRetry({
             username,
             sort: "new",
             timeframe: "week",
             limit: 1000,
-        }).all();
+        });
     } catch {
         return;
     }

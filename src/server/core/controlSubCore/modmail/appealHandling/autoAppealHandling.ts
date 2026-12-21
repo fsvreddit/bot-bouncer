@@ -12,6 +12,7 @@ import { recordAppealHandled } from "../../statistics";
 import { compact, countBy } from "lodash-es";
 import { getSubstitutionsDocument } from "@fsvreddit/bot-bouncer-evaluation";
 import { Octokit } from "octokit";
+import { getCommentsAndPostsByUserWithRetry } from "@fsvreddit/fsv-devvit-web-helpers";
 
 const APPEAL_CONFIG_REDIS_KEY = "AppealConfig";
 
@@ -422,11 +423,11 @@ export async function getMatchedAppealConfig (username: string, userDetails: Use
     let history: (Post | Comment)[] = [];
 
     if (shouldFetchHistory(appealConfig)) {
-        history = await reddit.getCommentsAndPostsByUser({
+        history = await getCommentsAndPostsByUserWithRetry({
             username,
             limit: 100,
             sort: "new",
-        }).all();
+        });
     }
 
     let matchedAppealConfig: CompiledAppealConfig | undefined;

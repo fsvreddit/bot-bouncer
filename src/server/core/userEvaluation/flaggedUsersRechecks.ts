@@ -1,5 +1,5 @@
 import { context, reddit, redis, scheduler, settings, TaskRequest, UserSocialLink } from "@devvit/web/server";
-import { getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { EvaluateBioTextDefinedHandles, EvaluateBotGroupAdvanced, EvaluateBotGroupAdvancedInternal, EvaluatePostTitleDefinedHandles, EvaluateSocialLinks } from "@fsvreddit/bot-bouncer-evaluation";
 import { addMinutes, addSeconds } from "date-fns";
 import { AppSetting, ControlSubredditJob, getControlSubSettings, getUserStatus, markdownToText } from "..";
@@ -118,11 +118,11 @@ export async function recheckFlaggedUser (username: string): Promise<void> {
         return;
     }
 
-    const userHistory = await reddit.getCommentsAndPostsByUser({
+    const userHistory = await getCommentsAndPostsByUserWithRetry({
         username,
         limit: 100,
         sort: "new",
-    }).all();
+    });
 
     const variables = await getEvaluatorVariables();
     let matchesEvaluator = false;

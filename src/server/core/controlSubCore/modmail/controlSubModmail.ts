@@ -6,7 +6,7 @@ import { count } from "@wordpress/wordcount";
 import { AppealOutcomeType, clearRespondToFurtherMessagesFlag, getAppealConfig, getMatchedAppealConfig, getRespondToFurtherMessagesFlag, handleAppeal, storeAppealRecordsForUser } from "./appealHandling";
 import { addDays, addSeconds, addWeeks, format, subMinutes } from "date-fns";
 import json2md from "json2md";
-import { getUserExtended, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getUserExtended, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import { getSummaryForUser } from "../userSummary";
 import pluralize from "pluralize";
 import { addConversationToModmailArchiverQueue } from "./modmailArchiver";
@@ -571,11 +571,11 @@ async function showUserHistory (modmail: ModmailMessage) {
 
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const numberOfItems = parseInt(match[1]!, 10);
-    const userHistory = await reddit.getCommentsAndPostsByUser({
+    const userHistory = await getCommentsAndPostsByUserWithRetry({
         username: modmail.participant,
         limit: numberOfItems,
         sort: "new",
-    }).all();
+    });
 
     const message: json2md.DataObject[] = [];
 

@@ -1,7 +1,7 @@
-import { context, reddit, redis, scheduler, settings, TaskRequest } from "@devvit/web/server";
+import { context, redis, scheduler, settings, TaskRequest } from "@devvit/web/server";
 import { JsonValue } from "@devvit/web/shared";
 import { ALL_RELEVANT_EVALUTORS, AppSetting, CONTROL_SUBREDDIT, ControlSubredditJob, getControlSubSettings, normaliseHitReason, sendMessageToWebhook } from "..";
-import { getUserOrUndefined, hasEventBeenHandled, mGetAsRecord } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getUserOrUndefined, hasEventBeenHandled, mGetAsRecord } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addMinutes, addSeconds } from "date-fns";
 import { EvaluateBotGroupAdvanced, EvaluateBotGroupAdvancedSubmitters, yamlToVariables } from "@fsvreddit/bot-bouncer-evaluation";
 import json2md from "json2md";
@@ -217,11 +217,11 @@ export async function updateEvaluatorVariables (event: TaskRequest<UpdateEvaluat
                 console.warn(`Evaluator Variables: User ${moderator} not found, skipping.`);
                 continue;
             }
-            const userHistory = await reddit.getCommentsAndPostsByUser({
+            const userHistory = await getCommentsAndPostsByUserWithRetry({
                 username: moderator,
                 sort: "new",
                 limit: 100,
-            }).all();
+            });
 
             const evaluator = new EvaluateBotGroupAdvanced(userHistory, undefined, variables);
 

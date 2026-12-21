@@ -1,6 +1,6 @@
 import { context, reddit, User } from "@devvit/web/server";
 import { OnPostCreateRequest, T3 } from "@devvit/web/shared";
-import { fixPostTriggerEvent, getUserExtendedFromUser, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
+import { fixPostTriggerEvent, getCommentsAndPostsByUserWithRetry, getUserExtendedFromUser, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import json2md from "json2md";
 import { AsyncSubmission, CONTROL_SUBREDDIT, getControlSubSettings, getUsernameFromUrl, getUserStatus, isModeratorWithCache, PostCreationQueueResult, queuePostCreation, UserDetails, userIsTrustedSubmitter } from "..";
@@ -125,11 +125,11 @@ export async function handleControlSubSubmission (opts: {
     }
 
     try {
-        const userContent = await reddit.getCommentsAndPostsByUser({
+        const userContent = await getCommentsAndPostsByUserWithRetry({
             username: user.username,
             limit: 100,
             sort: "new",
-        }).all();
+        });
 
         if (userContent.filter(item => item.createdAt > subMonths(new Date(), controlSubSettings.maxInactivityMonths ?? 3)).length === 0) {
             await postSubmissionResponse({

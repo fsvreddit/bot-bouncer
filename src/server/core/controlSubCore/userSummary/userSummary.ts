@@ -4,7 +4,7 @@ import { EvaluationResult } from "@fsvreddit/bot-bouncer-types";
 import { addMilliseconds, differenceInDays, differenceInHours, differenceInMilliseconds, differenceInMinutes, differenceInSeconds, Duration, format, formatDuration, getYear, intervalToDuration, startOfDecade } from "date-fns";
 import json2md from "json2md";
 import { ALL_RELEVANT_EVALUTORS, AppSetting, CONTROL_SUBREDDIT, getAccountInitialEvaluationResults, getInitialAccountProperties, getUserStatus, median, normaliseHitReason } from "../..";
-import { getExtendedDevvit, getUserOrUndefined, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsByUserWithRetry, getExtendedDevvit, getPostsByUserWithRetry, getUserOrUndefined, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
 import markdownEscape from "markdown-escape";
 import { getEvaluatorVariables } from "../../userEvaluation";
 import pluralize from "pluralize";
@@ -286,16 +286,16 @@ export async function getSummaryForUser (user: string, source: "modmail" | "subm
 
     try {
         [userComments, userPosts] = await Promise.all([
-            reddit.getCommentsByUser({
+            getCommentsByUserWithRetry({
                 username,
                 sort: "new",
                 limit: 100,
-            }).all(),
-            reddit.getPostsByUser({
+            }),
+            getPostsByUserWithRetry({
                 username,
                 sort: "new",
                 limit: 100,
-            }).all(),
+            }),
         ]);
     } catch (error) {
         console.error(`Error fetching user content for ${username}:`, error);

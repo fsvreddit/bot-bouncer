@@ -1,7 +1,7 @@
 import { Comment, context, Post, reddit, redis, scheduler, settings, SubredditInfo, TaskRequest } from "@devvit/web/server";
 import { JsonValue, T1, T3 } from "@devvit/web/shared";
 import { EvaluateBotGroupAdvancedSubmitters, getSocialLinksWithCache, UserEvaluatorBase } from "@fsvreddit/bot-bouncer-evaluation";
-import { getPostOrCommentById, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getPostOrCommentById, getPostsByUserWithRetry, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { accountIsBotBouncerApp, ALL_RELEVANT_EVALUTORS, AppSetting, conditionallyCompressString, conditionallyDecompressString, CONTROL_SUBREDDIT, ControlSubredditJob, getControlSubSettings, getUserStatus, normaliseHitReason, normaliseHitReasons, setUserStatusAndFlair } from "..";
 import { addMinutes, addSeconds, addWeeks, subMonths } from "date-fns";
 import { HitReason, HitReasonDetailed, UserStatus } from "@fsvreddit/bot-bouncer-types";
@@ -58,11 +58,11 @@ export async function evaluateUserAccount (options: EvaluateUserAccountOptions, 
     let userItems: (Post | Comment)[] | undefined = options.history;
     if (userItems === undefined) {
         try {
-            userItems = await reddit.getCommentsAndPostsByUser({
+            userItems = await getCommentsAndPostsByUserWithRetry({
                 username: options.username,
                 sort: "new",
                 limit: 100,
-            }).all();
+            });
         } catch {
             // Error retrieving user history, likely shadowbanned.
             return [];
@@ -184,11 +184,11 @@ export async function handleControlSubAccountEvaluation (request: TaskRequest<Ev
     }
 
     if (evaluationResults.length === 0 && currentStatus?.submitter && !await accountIsBotBouncerApp(currentStatus.submitter)) {
-        const history = await reddit.getCommentsAndPostsByUser({
+        const history = await getCommentsAndPostsByUserWithRetry({
             username,
             sort: "new",
             limit: 100,
-        }).all();
+        });
 
         const evaluator = new EvaluateBotGroupAdvancedSubmitters(history, undefined, variables);
         if (!evaluator.evaluatorDisabled()) {
@@ -355,12 +355,12 @@ async function subIsNSFW (subredditName: string): Promise<boolean> {
 }
 
 export async function userHasContinuousNSFWHistory (username: string): Promise<boolean> {
-    let posts = await reddit.getPostsByUser({
+    let posts = await getPostsByUserWithRetry({
         username,
         sort: "new",
         limit: 1000,
         timeframe: "year",
-    }).all();
+    });
 
     if (posts.length === 0) {
         return false;

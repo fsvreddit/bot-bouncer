@@ -1,6 +1,6 @@
 import { context, reddit, settings } from "@devvit/web/server";
 import { UiResponse } from "@devvit/web/shared";
-import { getPostOrCommentById, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getPostOrCommentById, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import type { Context } from "hono";
 import { addExternalSubmissionFromExternal, AppSetting, CONTROL_SUBREDDIT, getControlSubSettings, recordReportForSummary, setAlreadyReported, setUserFeedbackPreference } from "../core";
 import { subMonths } from "date-fns";
@@ -38,11 +38,11 @@ export const handleReportForm = async (c: Context) => {
     const contentAgeLimit = subMonths(new Date(), controlSubSettings.maxInactivityMonths ?? 3);
 
     if (target.createdAt < contentAgeLimit) {
-        const userContent = await reddit.getCommentsAndPostsByUser({
+        const userContent = await getCommentsAndPostsByUserWithRetry({
             username: target.authorName,
             limit: 100,
             sort: "new",
-        }).all();
+        });
 
         if (!userContent.some(item => item.createdAt > contentAgeLimit)) {
             return c.json<UiResponse>({

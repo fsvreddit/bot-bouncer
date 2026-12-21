@@ -2,7 +2,7 @@ import { context, reddit, redis, scheduler, TaskRequest } from "@devvit/web/serv
 import { JsonValue } from "@devvit/web/shared";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { evaluateUserAccount, getAccountInitialEvaluationResults, getFullDataStore, getUserStatus, setUserStatus, setUserStatusAndFlair, storeAccountInitialEvaluationResults, UserDetails } from "..";
-import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addMinutes, addSeconds } from "date-fns";
 import { getEvaluatorVariables } from "./evaluatorVariables";
 import pluralize from "pluralize";
@@ -51,11 +51,11 @@ async function processPendingUser (username: string, evaluatorVariables: Record<
         return;
     }
 
-    const history = await reddit.getCommentsAndPostsByUser({
+    const history = await getCommentsAndPostsByUserWithRetry({
         username,
         limit: 100,
         sort: "new",
-    }).all();
+    });
 
     const evaluationResults = await evaluateUserAccount({
         username,

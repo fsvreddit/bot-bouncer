@@ -1,6 +1,7 @@
 import { Context } from "hono";
-import { Comment, Post, reddit } from "@devvit/web/server";
+import { Comment, Post } from "@devvit/web/server";
 import { ReducedComment, ReducedPost } from "@fsvreddit/bot-bouncer-types";
+import { getCommentsByUserWithRetry, getPostsByUserWithRetry } from "@fsvreddit/fsv-devvit-web-helpers";
 
 interface ResponseData {
     posts: ReducedPost[];
@@ -25,16 +26,16 @@ export const handleGetRecentContentForUser = async (c: Context): Promise<Respons
 
     try {
         [posts, comments] = await Promise.all([
-            reddit.getPostsByUser({
+            getPostsByUserWithRetry({
                 username,
                 limit: 100,
                 sort: "new",
-            }).all(),
-            reddit.getCommentsByUser({
+            }),
+            getCommentsByUserWithRetry({
                 username,
                 limit: 100,
                 sort: "new",
-            }).all(),
+            }),
         ]);
     } catch (error) {
         console.error(`External Endpoints: Failed to fetch recent content for user ${username}`, error);

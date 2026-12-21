@@ -1,9 +1,9 @@
-import { context, Post, reddit, redis, scheduler, TaskRequest, ZMember } from "@devvit/web/server";
+import { context, Post, redis, scheduler, TaskRequest, ZMember } from "@devvit/web/server";
 import { addHours, addMinutes, addSeconds, format, subMinutes, subMonths, subWeeks } from "date-fns";
 import { BIO_TEXT_STORE, ControlSubredditJob, DISPLAY_NAME_STORE, expireKeyAt, getDataStoreFiltered, hMGetAsRecord, USER_DEFINED_HANDLES_POSTS } from "../..";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { FLAGS_TO_EXCLUDE_FROM_STATS, userIsBanned } from "./statsHelpers";
-import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getPostsByUserWithRetry, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import json2md from "json2md";
 import { getEvaluatorVariable } from "../../userEvaluation";
 import { parse } from "regjsparser";
@@ -324,11 +324,11 @@ async function getDefinedHandles (): Promise<string[]> {
 async function storeDefinedHandlesData (username: string) {
     let postHistory: Post[];
     try {
-        postHistory = await reddit.getPostsByUser({
+        postHistory = await getPostsByUserWithRetry({
             username,
             sort: "new",
             limit: 100,
-        }).all();
+        });
     } catch {
         // Likely shadowbanned or suspended already.
         return;

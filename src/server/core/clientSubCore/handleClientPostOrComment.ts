@@ -1,6 +1,6 @@
 import { Comment, context, Post, reddit, redis, settings, UserSocialLink } from "@devvit/web/server";
 import { isT3, JsonValue, OnCommentCreateRequest, OnCommentUpdateRequest, OnPostCreateRequest, OnPostUpdateRequest, T1, T2, T3, UserV2 } from "@devvit/web/shared";
-import { fixCommentTriggerEvent, fixPostTriggerEvent, getPostOrCommentById, getUserOrUndefined, isBanned, isContributor } from "@fsvreddit/fsv-devvit-web-helpers";
+import { fixCommentTriggerEvent, fixPostTriggerEvent, getCommentsAndPostsByUserWithRetry, getPostOrCommentById, getUserOrUndefined, isBanned, isContributor } from "@fsvreddit/fsv-devvit-web-helpers";
 import { ActionType, addExternalSubmissionFromExternal, addUserToModqueueRemovalStore, ALL_RELEVANT_EVALUTORS, AppSetting, CONFIGURATION_DEFAULTS, CONTROL_SUBREDDIT, expireKeyAt, getControlSubSettings, getUserStatus, isModeratorWithCache, isUserPotentiallyRenamed, isUserWhitelisted, queueRenamedUser, recordBan, recordBanForSummary, recordUserContentCreation, setGlobalCleanup, UserDetails } from "..";
 import { getEvaluatorVariables } from "../userEvaluation";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
@@ -368,11 +368,11 @@ async function checkAndReportPotentialBot (username: string, target: Post | OnCo
         // Get user's history if it hasn't been fetched yet.
         if (userItems === undefined) {
             try {
-                userItems = await reddit.getCommentsAndPostsByUser({
+                userItems = await getCommentsAndPostsByUserWithRetry({
                     username,
                     sort: "new",
                     limit: 100,
-                }).all();
+                });
             } catch {
                 console.log(`Bot check: couldn't read history for ${username}.`);
                 return;

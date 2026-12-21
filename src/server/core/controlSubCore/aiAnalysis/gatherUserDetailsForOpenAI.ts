@@ -1,6 +1,6 @@
 import { Post, reddit } from "@devvit/web/server";
 import { isT3 } from "@devvit/web/shared";
-import { getUserExtended, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getUserExtended, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
 import { CONTROL_SUBREDDIT } from "../../constants";
 import { evaluateUserAccount, getAccountInitialEvaluationResults } from "..";
 import { normaliseHitReason } from "../..";
@@ -22,11 +22,11 @@ export async function getUserInfoForOpenAI (username: string) {
 
         const socialLinks = await getUserSocialLinks(username);
 
-        const history = await reddit.getCommentsAndPostsByUser({
+        const history = await getCommentsAndPostsByUserWithRetry({
             username,
             limit: 100,
             sort: "new",
-        }).all();
+        });
 
         const postInfoMap: Record<string, PostInfo> = {};
         const uniqueCommentPosts = uniq(history.filter(item => "postId" in item).map(comment => comment.postId));

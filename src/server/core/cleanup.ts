@@ -1,6 +1,6 @@
 import { Comment, context, Post, reddit, redis, scheduler, TaskRequest } from "@devvit/web/server";
 import { T2, T3 } from "@devvit/web/shared";
-import { getUserExtended, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getPostsByUserWithRetry, getUserExtended, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addDays, addMinutes, addSeconds, addWeeks, subDays, subMinutes, subSeconds } from "date-fns";
 import { CONTROL_SUBREDDIT, PostFlairTemplate } from "./constants";
 import { getControlSubSettings } from "./controlSubSettings";
@@ -241,11 +241,11 @@ export async function cleanupDeletedAccounts (event: TaskRequest<CleanupJobData>
 
             if (currentStatus.flags?.includes(UserFlag.FutureNSFW)) {
                 // Check to see if the user has any new NSFW content. If they do, set a reminder for the user.
-                const posts = await reddit.getPostsByUser({
+                const posts = await getPostsByUserWithRetry({
                     username,
                     limit: 100,
                     sort: "new",
-                }).all();
+                });
 
                 const hasNewNSFWContent = posts.some(post => post.nsfw && post.createdAt.getTime() > currentStatus.lastUpdate);
                 if (hasNewNSFWContent) {
@@ -403,10 +403,10 @@ async function handleDeletedAccountClientSub (username: string) {
 async function getLatestContentDate (username: string): Promise<number | undefined> {
     let content: (Post | Comment)[];
     try {
-        content = await reddit.getCommentsAndPostsByUser({
+        content = await getCommentsAndPostsByUserWithRetry({
             username,
             limit: 100,
-        }).all();
+        });
     } catch {
         return;
     }
