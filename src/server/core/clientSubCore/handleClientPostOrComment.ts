@@ -3,7 +3,7 @@ import { isT3, JsonValue, OnCommentCreateRequest, OnCommentUpdateRequest, OnPost
 import { fixCommentTriggerEvent, fixPostTriggerEvent, getCommentsAndPostsByUserWithRetry, getPostOrCommentById, getUserOrUndefined, isBanned, isContributor } from "@fsvreddit/fsv-devvit-web-helpers";
 import { ActionType, addExternalSubmissionFromExternal, addUserToModqueueRemovalStore, ALL_RELEVANT_EVALUTORS, AppSetting, CONFIGURATION_DEFAULTS, CONTROL_SUBREDDIT, expireKeyAt, getControlSubSettings, getUserStatus, isModeratorWithCache, isUserPotentiallyRenamed, isUserWhitelisted, queueRenamedUser, recordBan, recordBanForSummary, recordUserContentCreation, setGlobalCleanup, UserDetails } from "..";
 import { getEvaluatorVariables } from "../userEvaluation";
-import { UserStatus } from "@fsvreddit/bot-bouncer-types";
+import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { addDays, formatDate } from "date-fns";
 
 export async function handleClientPostCreate (event: OnPostCreateRequest) {
@@ -208,6 +208,7 @@ async function handleContentCreation (username: string, currentStatus: UserDetai
     console.log(`Content Create: ℹ️ User ${username} has status ${currentStatus.userStatus}.`);
     const isBannable = currentStatus.userStatus === UserStatus.Banned || (currentStatus.userStatus === UserStatus.Purged && currentStatus.lastStatus === UserStatus.Banned);
     if (!isBannable) {
+        await checkFlaggedUser(username, currentStatus);
         return;
     }
 
@@ -446,4 +447,29 @@ async function checkAndQueueRenamedUser (user: UserV2) {
     } catch (error) {
         console.error(`Failed to check and queue renamed user ${user.name}:`, error);
     }
+}
+
+async function checkFlaggedUser (username: string, userDetails: UserDetails) {
+    if (userDetails.userStatus !== UserStatus.Organic) {
+        return;
+    }
+
+    const recheckableFlags = [UserFlag.HackedAndRecovered, UserFlag.Scammed];
+
+    const currentSubInfo = await reddit.getCurrentSubreddit();
+    if (currentSubInfo.nsfw) {
+        recheckableFlags.push(UserFlag.FutureNSFW);
+    }
+
+    if (!recheckableFlags.some(flag => userDetails.flags?.includes(flag))) {
+        return;
+    }
+
+    const recheckedRecentlyKey = `recheckedRecently:${username}`;
+    if (await redis.global.exists(recheckedRecentlyKey)) {
+        return;
+    }
+
+    await setGlobalCleanup(username);
+    await redis.global.set(recheckedRecentlyKey, Date.now().toString(), { expiration: addDays(new Date(), 1) });
 }
