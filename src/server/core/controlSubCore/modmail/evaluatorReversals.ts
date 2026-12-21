@@ -16,6 +16,11 @@ export async function addToReversalsQueue (username: string, days: number) {
     await redis.zAdd(REVERSED_USERS, { member: username, score: removalDate });
 }
 
+export async function isUserInReversalsQueue (username: string) {
+    const score = await redis.zScore(REVERSED_USERS, username);
+    return score !== undefined;
+}
+
 export async function removeUserFromReversalsQueue (username: string) {
     const removedItems = await redis.zRem(REVERSED_USERS, [username]);
     if (removedItems > 0) {

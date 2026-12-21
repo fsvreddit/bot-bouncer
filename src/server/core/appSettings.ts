@@ -22,6 +22,12 @@ Your initial appeal will be reviewed shortly by a moderator. If accepted, the re
 
 *This is an automated message.*`,
 
+    reversedAccountMessage: `We apologize: Bot Bouncer was experiencing a temporary misconfiguration. that is now fixed.
+
+We have reclassified the accounts that were erroneously caught by this error. **Your subreddit bans may have been lifted already, and if not will be lifted within around ten minutes.**
+
+*This is an automated message.*`,
+
     appRemovedMessage: `Hi,
 
 {modName} has removed Bot Bouncer from r/{subredditName}. As a result, Bot Bouncer will no longer be able to perform moderation tasks or provide its services on this subreddit.

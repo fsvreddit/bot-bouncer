@@ -1,9 +1,10 @@
 import { GetConversationResponse, reddit, redis, scheduler, TaskRequest } from "@devvit/web/server";
 import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
-import { CONFIGURATION_DEFAULTS, ControlSubredditJob, ModmailMessage } from "../..";
+import { CONFIGURATION_DEFAULTS, ControlSubredditJob, getUserStatus, ModmailMessage } from "../..";
 import { addMinutes, addSeconds } from "date-fns";
-import { deleteKeyForAppeal, isActiveAppeal } from ".";
+import { deleteKeyForAppeal, isActiveAppeal, isUserInReversalsQueue } from ".";
 import { ModmailArchiverJobData } from "../../../tasks";
+import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 
 const KNOWN_CONVERSATIONS_KEY = "modmailArchiverKnownConversations";
 const CONVERSATIONS_TO_CHECK_QUEUE = "modmailArchiverConversationsToCheckQueue";
@@ -76,11 +77,13 @@ export async function handleModmailArchiver (event: TaskRequest<ModmailArchiverJ
 
         if (!conversation.conversation) {
             console.warn(`Modmail Archiver: Conversation ${conversationId} not found. Removing from known conversations.`);
+            await redis.zRem(KNOWN_CONVERSATIONS_KEY, [conversationId]);
             continue;
         }
 
         if (conversation.conversation.state?.toLowerCase() === "archived") {
             await redis.zRem(KNOWN_CONVERSATIONS_KEY, [conversationId]);
+            continue;
         }
 
         if (conversation.conversation.participant?.isDeleted) {
@@ -96,11 +99,22 @@ export async function handleModmailArchiver (event: TaskRequest<ModmailArchiverJ
 
         if (conversation.conversation.isInternal) {
             await redis.zRem(KNOWN_CONVERSATIONS_KEY, [conversationId]);
+            continue;
         }
 
         if (conversation.user?.isShadowBanned || conversation.user?.isSuspended) {
             await handleSuspendedUser(conversationId, conversation);
             await redis.zRem(KNOWN_CONVERSATIONS_KEY, [conversationId]);
+            continue;
+        }
+
+        if (conversation.conversation.participant?.name) {
+            const userStatus = await getUserStatus(conversation.conversation.participant.name);
+            if (userStatus?.userStatus === UserStatus.Organic && await isUserInReversalsQueue(conversation.conversation.participant.name)) {
+                await handleReversedUser(conversationId, conversation);
+                await redis.zRem(KNOWN_CONVERSATIONS_KEY, [conversationId]);
+                continue;
+            }
         }
     }
 
@@ -147,4 +161,32 @@ async function handleSuspendedUser (conversationId: string, conversation: GetCon
     await deleteKeyForAppeal(conversation.conversation.id);
 
     console.log(`Modmail Archiver: Replied to and archived ${conversation.conversation.id} because the participant is suspended or shadowbanned.`);
+}
+
+async function handleReversedUser (conversationId: string, conversation: GetConversationResponse) {
+    if (!conversation.conversation?.id) {
+        return;
+    }
+
+    // Only act on a conversation that hasn't been responded to by a human yet.
+    if (!await isActiveAppeal(conversationId)) {
+        return;
+    }
+
+    await reddit.modMail.reply({
+        body: CONFIGURATION_DEFAULTS.reversedAccountMessage,
+        conversationId: conversation.conversation.id,
+        isInternal: false,
+        isAuthorHidden: false,
+    });
+
+    try {
+        await reddit.modMail.archiveConversation(conversationId);
+    } catch (error) {
+        console.error(`Modmail Archiver: Failed to archive conversation (reversed user handler) ${conversationId}.`, error);
+    }
+
+    await deleteKeyForAppeal(conversation.conversation.id);
+
+    console.log(`Modmail Archiver: Replied to and archived ${conversation.conversation.id} because the account was reversed.`);
 }
