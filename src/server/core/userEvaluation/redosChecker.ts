@@ -9,6 +9,7 @@ import json2md from "json2md";
 import { RedosCheckerJobData } from "../../tasks";
 import pluralize from "pluralize";
 import { createHash } from "crypto";
+import { chunk } from "lodash-es";
 
 const REDOS_QUEUE_KEY = "evaluatorRedosQueue";
 const REDOS_HITS_KEY = "evaluatorRedosHits";
@@ -39,7 +40,9 @@ async function queueRedosCheckEntries (): Promise<string> {
     await redis.set(LAST_REDOS_DIGEST_KEY, hashedRegexes);
 
     if (entriesToAdd.length > 0) {
-        await redis.zAdd(REDOS_QUEUE_KEY, ...entriesToAdd);
+        await redis.del(REDOS_QUEUE_KEY);
+        const chunks = chunk(entriesToAdd, 1000);
+        await Promise.all(chunks.map(chunk => redis.zAdd(REDOS_QUEUE_KEY, ...chunk)));
         await expireKeyAt(REDOS_QUEUE_KEY, addHours(new Date(), 1));
     }
 
