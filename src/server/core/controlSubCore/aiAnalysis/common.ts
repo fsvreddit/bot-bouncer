@@ -1,14 +1,21 @@
 import { reddit, redis } from "@devvit/web/server";
 import Ajv, { JSONSchemaType } from "ajv";
 import { parseAllDocuments } from "yaml";
-import { CONTROL_SUBREDDIT } from "../..";
+import { CONTROL_SUBREDDIT, getControlSubSettings, sendMessageToWebhook } from "../..";
 import { compact } from "lodash-es";
+
+type AltPromptWithModel = {
+    model: string;
+    prompt: string;
+};
+
+type AltPrompt = string | AltPromptWithModel;
 
 export interface PromptData {
     model: string;
     temperature?: number;
     prompt: string;
-    altPrompts?: Record<string, string>;
+    altPrompts?: Record<string, AltPrompt>;
 }
 
 const promptSchema: JSONSchemaType<PromptData> = {
@@ -20,7 +27,20 @@ const promptSchema: JSONSchemaType<PromptData> = {
         altPrompts: {
             type: "object",
             propertyNames: { type: "string" },
-            additionalProperties: { type: "string" },
+            additionalProperties: {
+                anyOf: [
+                    { type: "string" },
+                    {
+                        type: "object",
+                        properties: {
+                            model: { type: "string" },
+                            prompt: { type: "string" },
+                        },
+                        required: ["model", "prompt"],
+                        additionalProperties: false,
+                    },
+                ],
+            },
             nullable: true,
             required: [],
         },
@@ -47,8 +67,13 @@ export async function getPromptData (wikiPageName: string): Promise<PromptData> 
 
     const ajv = new Ajv();
     const validate = ajv.compile(promptSchema);
+
     if (!validate(promptData)) {
         console.error("Prompt validation failed", validate.errors);
+        const controlSubSettings = await getControlSubSettings();
+        if (controlSubSettings.monitoringWebhook) {
+            await sendMessageToWebhook(controlSubSettings.monitoringWebhook, `Prompt validation failed for wiki page ${wikiPageName}: ${ajv.errorsText(validate.errors)}`);
+        }
         throw new Error(`Prompt validation failed: ${ajv.errorsText(validate.errors)}`);
     }
 

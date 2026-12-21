@@ -87,6 +87,8 @@ export async function generateOpenAISummary (event: TaskRequest<OpenAISummaryGat
     }
 
     let prompt: string = promptData.prompt;
+    let promptModel: string | undefined;
+
     if (event.data.promptName) {
         const altPrompt = promptData.altPrompts?.[event.data.promptName];
         if (!altPrompt) {
@@ -101,7 +103,12 @@ export async function generateOpenAISummary (event: TaskRequest<OpenAISummaryGat
             });
             return;
         }
-        prompt = altPrompt;
+        if (typeof altPrompt === "string") {
+            prompt = altPrompt;
+        } else {
+            prompt = altPrompt.prompt;
+            promptModel = altPrompt.model;
+        }
     }
 
     const controlSubSettings = await getControlSubSettings();
@@ -150,7 +157,7 @@ export async function generateOpenAISummary (event: TaskRequest<OpenAISummaryGat
 
     const jobData: OpenAISummaryLookupAndRespondData = {
         username,
-        model: promptData.model,
+        model: promptModel ?? promptData.model,
         prompt,
         payload: JSON.stringify(userInfo),
         jobGuid: crypto.randomUUID(),
