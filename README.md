@@ -48,19 +48,10 @@ If an account was banned by Bot Bouncer on a sub but successfully appeals via r/
 
 # Latest Changes
 
-## v1.39.0 (Coming soon)
+## v1.39.0
 
 * Fixed an issue that would prevent Bot Bouncer from removing posts or comments that had been filtered by Reddit
-
-## v1.38.0
-
-* Fixed an issue that can cause digest summaries to not send if the "new message per summary" option is off
-* Reduce data usage on subreddits with Bot Bouncer installed but that have been subsequently banned
-
-## v1.37.0
-
-* Fix default text used on modmails so that they reference Bot Bouncer correctly
-* Improve detection capabilities for certain bot styles on NSFW subreddits
+* Performance improvements - now uses less Dev Platform resources during account evaluation on some subreddits
 
 For older versions, please see the [full changelog](https://github.com/fsvreddit/bot-bouncer/blob/main/changelog.md).
 

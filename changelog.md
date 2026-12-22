@@ -1,5 +1,15 @@
 # Changelog for Bot Bouncer
 
+## v1.38.0
+
+* Fixed an issue that can cause digest summaries to not send if the "new message per summary" option is off
+* Reduce data usage on subreddits with Bot Bouncer installed but that have been subsequently banned
+
+## v1.37.0
+
+* Fix default text used on modmails so that they reference Bot Bouncer correctly
+* Improve detection capabilities for certain bot styles on NSFW subreddits
+
 ## v1.36.2
 
 * Further improve the time it takes to bring up the "Report user to Bot Bouncer" submission form
