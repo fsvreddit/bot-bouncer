@@ -7,6 +7,8 @@ import { AsyncSubmission, CONTROL_SUBREDDIT, getControlSubSettings, getUsernameF
 import { subMonths } from "date-fns";
 import markdownEscape from "markdown-escape";
 
+const AEO_WARNING_MESSAGE = "**Warning**: some users reporting bots via posts on r/BotBouncer have had unjust enforcement action taken on them by Admin. Consider using the three-dot menu on r/BotBouncer (not available on Old Reddit) to report accounts instead.";
+
 async function postSubmissionResponse (opts: {
     submissionResponse: json2md.DataObject[];
     postId: T3;
@@ -16,7 +18,7 @@ async function postSubmissionResponse (opts: {
     if (submissionResponse.length > 0) {
         submissionResponse.unshift({ p: "Hi, thanks for your submission." });
         submissionResponse.push({ p: `Your post has been removed, and can be deleted.` });
-        submissionResponse.push({ p: "**Warning**: some users reporting bots via posts on r/BotBouncer have had unjust enforcement action taken on them by Admin. Consider using the three-dot menu on r/BotBouncer (not available on Old Reddit) to report accounts instead." });
+        submissionResponse.push({ p: AEO_WARNING_MESSAGE });
         const newComment = await reddit.submitComment({
             id: postId,
             text: json2md(submissionResponse),
@@ -207,6 +209,7 @@ export async function handleControlSubSubmission (opts: {
                     { p: `The post tracking ${markdownEscape(user.username)} can be found [here]({{permalink}}).` },
                     { p: "Accounts submitted are reviewed **manually** by our team if not automatically classified. Please take care to only submit accounts that you suspect with a reasonable degree of confidence." },
                     { p: `Your post has been removed, and can be deleted. Consider reporting the account for Spam->Bots, as this may result in the account being suspended or shadowbanned.` },
+                    { p: AEO_WARNING_MESSAGE },
                 ]),
             },
             immediate: true,
