@@ -24,7 +24,7 @@ You can also set a user flair with a CSS class that ends with `proof`. This is s
 
 Subreddit moderators can report the bot from a post or comment's context menu. Choose "Report to /r/BotBouncer".
 
-Otherwise, you can create a link post on [/r/BotBouncer](https://www.reddit.com/r/BotBouncer/) that links to the user's profile. Bot Bouncer will then remove your post and replace it with its own submission for the account, and then the evaluation process will start.
+You can also reports via the three-dot menu on r/BotBouncer, or you can create a link post on [/r/BotBouncer](https://www.reddit.com/r/BotBouncer/) that links to the user's profile. Bot Bouncer will then remove your post and replace it with its own submission for the account, and then the evaluation process will start.
 
 If you feel that you can add extra context to the submission, for example if you have detected bot-like activity that you think may not be obvious, you can create a comment on the new post explaining why the user is a bot. For example a user might look superficially human, but might be copying content from other users. If reporting via the post/comment menu, you will be prompted to optionally add context at this point.
 
