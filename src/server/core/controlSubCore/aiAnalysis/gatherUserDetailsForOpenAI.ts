@@ -48,11 +48,16 @@ export async function getUserInfoForOpenAI (username: string) {
             };
         }));
 
+        const reporterModNoteRegex = /^u\/[A-Za-z0-9_-]{3,20} reported/;
+
         const modNotes = await reddit.getModNotes({
             user: username,
             subreddit: CONTROL_SUBREDDIT,
             filter: "NOTE",
-        }).all().then(notes => notes.filter(note => note.userNote?.note && note.operator.name !== username && !note.userNote.note.startsWith("Status changed to")));
+        }).all().then(notes => notes.filter(note => note.userNote?.note
+            && note.operator.name !== username
+            && !note.userNote.note.startsWith("Status changed to")
+            && !reporterModNoteRegex.test(note.userNote.note)));
 
         const initialEvaluationResults = await getAccountInitialEvaluationResults(username);
         for (const evaluationResult of initialEvaluationResults) {
