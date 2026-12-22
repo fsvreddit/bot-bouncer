@@ -4,7 +4,7 @@ import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { CONTROL_SUBREDDIT, INTERNAL_BOT, PostFlairTemplate } from "../constants";
 import { UserExtended } from "@fsvreddit/fsv-devvit-web-helpers";
 import { getUserStatus, setUserStatus, storeInitialAccountProperties, UserDetails } from "../dataStore";
-import { addDays, addHours, addMinutes, addSeconds, differenceInMinutes, format } from "date-fns";
+import { addDays, addMinutes, addSeconds, differenceInMinutes, format } from "date-fns";
 import { isUserSubmitterOrMod } from "../cleanup";
 import { ControlSubredditJob } from "../schedulerJobs";
 import { getControlSubSettings } from "../controlSubSettings";
@@ -130,7 +130,7 @@ async function createNewSubmission (submission: AsyncSubmission) {
         console.log(`Post Creation: User ${submission.user.username}'s lock already set.`);
         return;
     }
-    await redis.set(postCreationLockKey, "locked", { expiration: addHours(new Date(), 1) });
+    await redis.set(postCreationLockKey, "locked", { expiration: addMinutes(new Date(), 10) });
 
     const newPost = await reddit.submitPost({
         subredditName: CONTROL_SUBREDDIT,
