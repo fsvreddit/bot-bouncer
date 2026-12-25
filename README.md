@@ -50,6 +50,7 @@ If an account was banned by Bot Bouncer on a sub but successfully appeals via r/
 
 ## v1.39.0
 
+* Improved detection capabilities for certain styles of NSFW hacked accounts
 * Fixed an issue that would prevent Bot Bouncer from removing posts or comments that had been filtered by Reddit
 * Performance improvements - now uses less Dev Platform resources during account evaluation on some subreddits
 
