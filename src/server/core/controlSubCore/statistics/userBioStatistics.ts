@@ -8,7 +8,6 @@ import { getEvaluatorVariable, getEvaluatorVariables, getRedisSubstitionValue, s
 import escapeStringRegexp from "escape-string-regexp";
 import { AsyncWikiUpdateJobData, BioStatsJobData } from "../../../tasks";
 import { chunk } from "lodash-es";
-import { EvaluateBioTextDefinedHandles } from "@fsvreddit/bot-bouncer-evaluation";
 
 const BIO_STATS_UPDATE_IN_PROGRESS = "BioTextStatsUpdateInProgressKey";
 const STUCK_JOB_KEY = "BioTextStatsStuckJobKey";
@@ -92,6 +91,7 @@ type StuckBioJobData = BioStatsJobData & { stuckAt: number };
 interface ConfiguredBioRegexes {
     entriesToAllowlist: RegExp[];
     automaticEntries: RegExp[];
+    definedHandlesSubstitutionValue: RegExp | undefined;
     definedHandleEntries: RegExp[];
     configuredEntries: RegExp[];
     expireAt?: Date;
@@ -118,12 +118,19 @@ async function getConfiguredBioRegexes (): Promise<ConfiguredBioRegexes> {
         .filter(entry => !existingAutomaticEntries.has(entry))
         .map(entry => new RegExp(entry, "u"));
 
-    const definedHandleEvaluator = new EvaluateBioTextDefinedHandles([], [], evaluatorVariables);
-    const definedHandlesRegexes = definedHandleEvaluator.gatherRegexes().map(entry => new RegExp(entry.regex, entry.flags));
+    const definedHandlesPrefix = evaluatorVariables["biotextdefinedhandles:newPrefix"] as string | undefined ?? "";
+    const definedHandlesSuffix = evaluatorVariables["biotextdefinedhandles:newSuffix"] as string | undefined ?? "";
+    const definedHandlesSubstitutionValue = evaluatorVariables["substitutions:definedhandles"] as string | undefined;
+
+    const definedHandlesRegexes: RegExp[] = [];
+    if (definedHandlesSubstitutionValue) {
+        definedHandlesRegexes.push(new RegExp(`${definedHandlesPrefix}(?:${definedHandlesSubstitutionValue})${definedHandlesSuffix}`, "u"));
+    }
 
     cachedConfiguredBioRegexes = {
         entriesToAllowlist,
         automaticEntries: existingSubstitionValue,
+        definedHandlesSubstitutionValue: definedHandlesSubstitutionValue ? new RegExp(`${definedHandlesPrefix}(?:${definedHandlesSubstitutionValue})${definedHandlesSuffix}`, "u") : undefined,
         definedHandleEntries: definedHandlesRegexes,
         configuredEntries: configuredBioRegexes,
         expireAt: addMinutes(new Date(), 5),
@@ -236,12 +243,17 @@ export async function updateBioStatisticsJob (event: TaskRequest<BioStatsJobData
                 if (anyRegexMatches(bioText, configuredBioRegexes.automaticEntries)) {
                     inEvaluators.push("auto");
                 }
-                if (anyRegexMatches(bioText, configuredBioRegexes.definedHandleEntries)) {
-                    inEvaluators.push("defined handles");
+
+                if (configuredBioRegexes.definedHandlesSubstitutionValue?.test(bioText)) {
+                    if (anyRegexMatches(bioText, configuredBioRegexes.definedHandleEntries)) {
+                        inEvaluators.push("defined handles");
+                    }
                 }
+
                 if (anyRegexMatches(bioText, configuredBioRegexes.configuredEntries)) {
                     inEvaluators.push("manual");
                 }
+
                 recordForBio = {
                     bioText: encodedText(bioText),
                     hits: 0,
