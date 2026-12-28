@@ -341,7 +341,7 @@ export async function evaluateKarmaFarmingSubs (event: TaskRequest<EvaluateKarma
 
         await scheduler.runJob<EvaluateKarmaFarmingSubsEventData>({
             name: ControlSubredditJob.EvaluateKarmaFarmingSubs,
-            runAt: new Date(),
+            runAt: addSeconds(new Date(), 2),
             data: { firstRun: false, cohort, jobGuid: crypto.randomUUID() },
         });
     } else {

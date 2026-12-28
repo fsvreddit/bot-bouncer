@@ -228,7 +228,7 @@ export async function dataExtract (message: ModmailMessage, conversationId: stri
 
     await scheduler.runJob<DataExtractJobData>({
         name: ControlSubredditJob.StartDataExtract,
-        runAt: new Date(),
+        runAt: addSeconds(new Date(), 2),
         data: {
             extractId,
             conversationId,
