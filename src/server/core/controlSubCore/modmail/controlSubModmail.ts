@@ -142,11 +142,6 @@ export async function handleControlSubredditModmail (modmail: ModmailMessage) {
         return;
     }
 
-    if (modmail.bodyMarkdown.startsWith("!unban") && modmail.participant) {
-        await handleUnbanCommand(modmail);
-        return;
-    }
-
     if (modmail.bodyMarkdown.startsWith("!askai")) {
         await handleAskAI(modmail);
         return;
@@ -460,92 +455,6 @@ async function checkBanOnSub (modmail: ModmailMessage) {
     }
     await reddit.modMail.reply({
         body: json2md(message),
-        conversationId: modmail.conversationId,
-        isInternal: true,
-    });
-}
-
-/**
- * A note to Admin reviewing this new function.
- *
- * This function unbans a user on a different subreddit to r/BotBouncer. It is *only* used in cases where
- * the user has had an appeal granted and a technical issue has prevented the ban from being lifted.
- *
- * It specifically checks to see if the user was banned by Bot Bouncer, and will not impact bans issued
- * by other Moderators.
- *
- * If this is an unacceptable use of Bot Bouncer, please let me know and I will remove this feature.
- * It will only be used sparingly.
- */
-async function handleUnbanCommand (modmail: ModmailMessage) {
-    const handleUnbanRegex = /^!unban ([A-Za-z0-9_]+)/;
-    const unbanMatch = handleUnbanRegex.exec(modmail.bodyMarkdown);
-    if (!modmail.participant || unbanMatch?.length !== 2) {
-        await reddit.modMail.reply({
-            body: "Invalid command format. Use `!unban <subreddit>`.",
-            conversationId: modmail.conversationId,
-            isInternal: true,
-        });
-        return;
-    }
-
-    const currentStatus = await getUserStatus(modmail.participant);
-    if (currentStatus?.userStatus !== UserStatus.Organic) {
-        await reddit.modMail.reply({
-            body: `User /u/${modmail.participant} is not currently marked as human in the Bot Bouncer database, so no unban action will be taken.`,
-            conversationId: modmail.conversationId,
-            isInternal: true,
-        });
-        return;
-    }
-
-    const subredditName = unbanMatch[1];
-    if (!subredditName) {
-        await reddit.modMail.reply({
-            body: "Invalid command format. Use `!unban <subreddit>`.",
-            conversationId: modmail.conversationId,
-            isInternal: true,
-        });
-        return;
-    }
-
-    const banInfo = await reddit.getBannedUsers({
-        subredditName,
-        username: modmail.participant,
-    }).all().then(bannedUsers => bannedUsers.length === 0 ? undefined : bannedUsers[0]);
-
-    if (!banInfo) {
-        await reddit.modMail.reply({
-            body: `User /u/${modmail.participant} is not currently banned on /r/${subredditName}. No action will be taken.`,
-            conversationId: modmail.conversationId,
-            isInternal: true,
-        });
-        return;
-    }
-
-    if (!banInfo.note?.startsWith(`Banned by /u/${context.appSlug}`)) {
-        await reddit.modMail.reply({
-            body: `User /u/${modmail.participant} is currently banned on /r/${unbanMatch[1]}, but the ban was not issued by Bot Bouncer. No action will be taken.`,
-            conversationId: modmail.conversationId,
-            isInternal: true,
-        });
-        return;
-    }
-
-    try {
-        await reddit.unbanUser(modmail.participant, subredditName);
-    } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        await reddit.modMail.reply({
-            body: `An error occurred while trying to unban /u/${modmail.participant} on /r/${subredditName}.\n\nError: ${errorMessage}`,
-            conversationId: modmail.conversationId,
-            isInternal: true,
-        });
-        return;
-    }
-
-    await reddit.modMail.reply({
-        body: `User /u/${modmail.participant} has been unbanned on /r/${subredditName}.`,
         conversationId: modmail.conversationId,
         isInternal: true,
     });
