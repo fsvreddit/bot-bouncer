@@ -231,6 +231,7 @@ export async function validateAndSaveAppealConfig (): Promise<void> {
         },
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-never
     const appealData = typeof fetchResult.data === "string" ? fetchResult.data as string : undefined;
     if (!appealData) {
         console.error("Failed to fetch appeal configuration data.");

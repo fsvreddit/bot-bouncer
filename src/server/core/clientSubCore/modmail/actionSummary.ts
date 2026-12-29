@@ -169,7 +169,7 @@ export async function sendDigestSummary () {
             await sendDigestSummaryComment(existingConversationId, subredditName, intervalText, digestSummaryCounts);
             return;
         } catch (error) {
-            const message: string = error instanceof Error ? error.message : String(error);
+            const message = error instanceof Error ? error.message : String(error);
             console.error("Failed to reply to existing conversation:", message);
             await redis.del(digestConversationIdKey);
         }

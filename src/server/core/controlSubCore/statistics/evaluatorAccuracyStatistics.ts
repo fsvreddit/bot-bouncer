@@ -220,7 +220,7 @@ export async function buildEvaluatorAccuracyStatistics (event: TaskRequest<Build
     const tableRows: string[][] = [];
     const headers: string[] = ["Bot Name", "Hit Reason", "Last Seen", "Total Count", "Banned Count", "Accuracy (%)", "Example Banned Accounts", "Unbanned Accounts"];
 
-    for (const [key, data] of toPairs(evaluatorAccuracyStats).sort((a, b) => a > b ? 1 : -1)) {
+    for (const [key, data] of toPairs(evaluatorAccuracyStats).sort((a, b) => a[0] > b[0] ? 1 : -1)) {
         const [botName, hitReason] = key.split("~");
         tableRows.push([
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion

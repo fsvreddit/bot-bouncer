@@ -136,6 +136,7 @@ async function getEvaluatorConfigContent (octokit: Octokit): Promise<string | un
         },
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-never
     return typeof result.data === "string" ? result.data : undefined;
 }
 
