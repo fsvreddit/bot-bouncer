@@ -36,12 +36,12 @@ async function getExtraSubstititionValues (): Promise<Record<string, string | st
     return fromPairs(Object.entries(extraVariables).map(([key, value]) => [`redis:${key}`, JSON.parse(value)]));
 }
 
-export async function getEvaluatorVariables (): Promise<Record<string, JsonValue>> {
+export async function getEvaluatorVariables (ignoreCache = false): Promise<Record<string, JsonValue>> {
     const subredditName = context.subredditName;
 
     let allVariables: Record<string, string>;
 
-    if (subredditName === CONTROL_SUBREDDIT) {
+    if (subredditName === CONTROL_SUBREDDIT || ignoreCache) {
         allVariables = await redis.global.hGetAll(EVALUATOR_VARIABLES_KEY);
     } else {
         allVariables = await redis.hGetAll(EVALUATOR_VARIABLES_KEY);
