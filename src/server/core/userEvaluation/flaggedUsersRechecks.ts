@@ -1,6 +1,6 @@
 import { context, reddit, redis, scheduler, settings, TaskRequest, UserSocialLink } from "@devvit/web/server";
 import { getCommentsAndPostsByUserWithRetry, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
-import { EvaluateBioTextDefinedHandles, EvaluateBotGroupAdvanced, EvaluateBotGroupAdvancedInternal, EvaluatePostTitleDefinedHandles, EvaluateSocialLinks } from "@fsvreddit/bot-bouncer-evaluation";
+import { EvaluateBadDisplayNameDefinedHandles, EvaluateBioTextDefinedHandles, EvaluateBotGroupAdvanced, EvaluateBotGroupAdvancedInternal, EvaluatePostTitleDefinedHandles, EvaluateRedgifsUsername, EvaluateSocialLinks } from "@fsvreddit/bot-bouncer-evaluation";
 import { addMinutes, addSeconds } from "date-fns";
 import { AppSetting, ControlSubredditJob, getControlSubSettings, getUserStatus, markdownToText } from "..";
 import pluralize from "pluralize";
@@ -78,12 +78,14 @@ export async function checkUserFlaggedRechecksQueue (event: TaskRequest<FlaggedR
 const FLAGGED_USER_RECHECKS_EVALUATORS = [
     // Synchronous evaluators
     EvaluateBioTextDefinedHandles,
+    EvaluateBadDisplayNameDefinedHandles,
     EvaluatePostTitleDefinedHandles,
 
     // Evaluators that may need asynchronous calls
     EvaluateBotGroupAdvanced,
     EvaluateBotGroupAdvancedInternal,
     EvaluateSocialLinks,
+    EvaluateRedgifsUsername,
 ];
 
 /**
