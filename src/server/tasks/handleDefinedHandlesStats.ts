@@ -19,7 +19,6 @@ export const handleDefinedHandlesStatsInitializerJob = async (c: Context) => {
 export type DefinedHandlesStatsJobData = {
     jobGuid: string;
     firstRun: boolean;
-    handlesList?: string[];
 };
 
 export const handleGatherDefinedHandlesStatsJob = async (c: Context) => {

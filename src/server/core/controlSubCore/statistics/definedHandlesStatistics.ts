@@ -5,7 +5,7 @@ import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { FLAGS_TO_EXCLUDE_FROM_STATS, userIsBanned } from "./statsHelpers";
 import { getPostsByUserWithRetry, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import json2md from "json2md";
-import { getEvaluatorVariable } from "../../userEvaluation";
+import { getEvaluatorVariables } from "../../userEvaluation";
 import { parse } from "regjsparser";
 import { AsyncWikiUpdateJobData, DefinedHandlesStatsInitializerJobData, DefinedHandlesStatsJobData, StoreDefinedHandlesDataJobData } from "../../../tasks";
 import pluralize from "pluralize";
@@ -27,6 +27,63 @@ interface UserDefinedHandlePost {
     handle: string;
     title: string;
     seen?: number;
+}
+
+interface HandleEntry {
+    handle: string;
+    regex: RegExp;
+    fullPostTitleRegex: RegExp;
+    fullBioRegex: RegExp;
+    fullDisplayNameRegex: RegExp;
+}
+
+interface LocalHandleCache {
+    handles: HandleEntry[];
+    firstPassRegex: RegExp;
+    ttl: number;
+}
+
+let localHandleCache: LocalHandleCache | undefined;
+
+async function getDefinedHandles (): Promise<LocalHandleCache> {
+    if (localHandleCache && localHandleCache.ttl > Date.now()) {
+        return localHandleCache;
+    }
+
+    const variables = await getEvaluatorVariables();
+
+    const definedHandles = variables["substitutions:definedhandles"] as string | undefined ?? "";
+    if (definedHandles.length === 0) {
+        return { handles: [], firstPassRegex: new RegExp(""), ttl: 0 };
+    }
+
+    const parsedHandles = parse(definedHandles, "u");
+    if (parsedHandles.type !== "disjunction") {
+        return { handles: [], firstPassRegex: new RegExp(""), ttl: 0 };
+    }
+
+    const handles = parsedHandles.body.map(node => node.raw);
+
+    const postTitlePrefix = variables["posttitledefinedhandles:newPrefix"] as string | undefined ?? "",
+        postTitleSuffix = variables["posttitledefinedhandles:newSuffix"] as string | undefined ?? "",
+        bioPrefix = variables["biotextdefinedhandles:newPrefix"] as string | undefined ?? "",
+        bioSuffix = variables["biotextdefinedhandles:newSuffix"] as string | undefined ?? "",
+        displayNamePrefix = variables["baddisplaynamedefinedhandles:newPrefix"] as string | undefined ?? "",
+        displayNameSuffix = variables["baddisplaynamedefinedhandles:newSuffix"] as string | undefined ?? "";
+
+    localHandleCache = {
+        handles: handles.map(handle => ({
+            handle,
+            regex: new RegExp(handle, "u"),
+            fullPostTitleRegex: new RegExp(`${postTitlePrefix}${handle}${postTitleSuffix}`, "u"),
+            fullBioRegex: new RegExp(`${bioPrefix}${handle}${bioSuffix}`, "u"),
+            fullDisplayNameRegex: new RegExp(`${displayNamePrefix}${handle}${displayNameSuffix}`, "u"),
+        })),
+        firstPassRegex: new RegExp(handles.join("|"), "u"),
+        ttl: addMinutes(new Date(), 5).getTime(),
+    };
+
+    return localHandleCache;
 }
 
 const definedHandlesRecentlyRunKey = "definedHandlesStatsLastRunValue";
@@ -89,6 +146,13 @@ export async function definedHandlesStatsInitializer (event: TaskRequest<Defined
 
 const DEFINED_HANDLES_IN_PROGRESS_KEY = "DefinedHandlesInProgress";
 
+function handleMatches (input: string, simpleHandleRegex: RegExp, fullHandleRegex: RegExp) {
+    if (!simpleHandleRegex.test(input)) {
+        return false;
+    }
+    return fullHandleRegex.test(input);
+}
+
 export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandlesStatsJobData>) {
     const jobGuid = event.data.jobGuid;
     if (jobGuid && await hasEventBeenHandled(`job:${jobGuid}`, { expiration: addMinutes(new Date(), 1) })) {
@@ -99,9 +163,9 @@ export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandl
     const start = Date.now();
     const runLimit = addSeconds(new Date(), 15);
 
-    const queuedHandles = await redis.zRange(DEFINED_HANDLES_QUEUE, 0, 9999);
+    const queuedHandlesUsers = await redis.zRange(DEFINED_HANDLES_QUEUE, 0, 9999);
 
-    if (queuedHandles.length === 0) {
+    if (queuedHandlesUsers.length === 0) {
         await redis.del(DEFINED_HANDLES_IN_PROGRESS_KEY);
         if (event.data.firstRun) {
             console.error("Defined Handles: No defined handles found on first run.");
@@ -110,6 +174,7 @@ export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandl
         console.log("Defined Handles: No defined handles found in the queue.");
         await buildDefinedHandlesWikiPage();
         await redis.del(DEFINED_HANDLES_QUEUE, DEFINED_HANDLES_DATA);
+        localHandleCache = undefined;
         return;
     }
 
@@ -121,11 +186,11 @@ export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandl
 
     const processedUsers: string[] = [];
 
-    const handlesList = event.data.handlesList ?? await getDefinedHandles();
-    const handles = handlesList.map(handle => ({ handle, regex: new RegExp(`\\b${handle}\\b`, "u") }));
+    const handlesData = await getDefinedHandles();
 
-    if (handles.length === 0) {
+    if (handlesData.handles.length === 0) {
         console.error("No defined handles found in evaluator variables.");
+        localHandleCache = undefined;
         return;
     }
 
@@ -135,13 +200,13 @@ export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandl
     const definedHandlesDataToStore: Record<string, DefinedHandleData> = {};
 
     const [bioTexts, displayNames, userDefinedHandlesPosts] = await Promise.all([
-        hMGetAsRecord(redis, BIO_TEXT_STORE, queuedHandles.map(handle => handle.member)),
-        hMGetAsRecord(redis, DISPLAY_NAME_STORE, queuedHandles.map(handle => handle.member)),
-        hMGetAsRecord(redis, USER_DEFINED_HANDLES_POSTS, queuedHandles.map(handle => handle.member)),
+        hMGetAsRecord(redis, BIO_TEXT_STORE, queuedHandlesUsers.map(handle => handle.member)),
+        hMGetAsRecord(redis, DISPLAY_NAME_STORE, queuedHandlesUsers.map(handle => handle.member)),
+        hMGetAsRecord(redis, USER_DEFINED_HANDLES_POSTS, queuedHandlesUsers.map(handle => handle.member)),
     ]);
 
-    while (queuedHandles.length > 0 && new Date() < runLimit) {
-        const firstItem = queuedHandles.shift();
+    while (queuedHandlesUsers.length > 0 && new Date() < runLimit) {
+        const firstItem = queuedHandlesUsers.shift();
         if (!firstItem) {
             console.log("Defined Handles: No more items in the queue to process.");
             break;
@@ -157,22 +222,49 @@ export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandl
         const userDefinedHandlesData = userDefinedHandlesPosts[username];
 
         if (!userBioText && !userDisplayName && !userDefinedHandlesData) {
-            processedUsers.push(username);
             continue;
         }
 
-        let userDefinedHandles: UserDefinedHandlePost[] | undefined;
+        let userDefinedHandlesPostTitles: UserDefinedHandlePost[] | undefined;
         if (userDefinedHandlesData) {
-            userDefinedHandles = JSON.parse(userDefinedHandlesData) as UserDefinedHandlePost[];
+            userDefinedHandlesPostTitles = JSON.parse(userDefinedHandlesData) as UserDefinedHandlePost[];
         }
 
-        const handlesFound = handles.map(handle => ({
-            handle: handle.handle,
-            foundInBio: userBioText !== undefined && handle.regex.test(userBioText),
-            foundInDisplayName: userDisplayName !== undefined && handle.regex.test(userDisplayName),
-            // eslint-disable-next-line @typescript-eslint/prefer-optional-chain
-            foundInPosts: userDefinedHandles !== undefined && userDefinedHandles.some(post => handle.regex.test(post.title)),
-        })).filter(handle => handle.foundInBio || handle.foundInDisplayName || handle.foundInPosts);
+        const anyBioMatch = userBioText !== undefined && handlesData.firstPassRegex.test(userBioText);
+        const anyDisplayNameMatch = userDisplayName !== undefined && handlesData.firstPassRegex.test(userDisplayName);
+        const anyPostMatch = userDefinedHandlesPostTitles?.some(post => handlesData.firstPassRegex.test(post.title));
+
+        if (!anyBioMatch && !anyDisplayNameMatch && !anyPostMatch) {
+            continue;
+        }
+
+        const handlesFound: {
+            handle: string;
+            foundInBio: boolean;
+            foundInDisplayName: boolean;
+            foundInPosts: boolean;
+        }[] = [];
+
+        for (const handleEntry of handlesData.handles) {
+            let foundInBio = false;
+            if (userBioText !== undefined && anyBioMatch) {
+                foundInBio = handleMatches(userBioText, handleEntry.regex, handleEntry.fullBioRegex);
+            }
+
+            let foundInDisplayName = false;
+            if (userDisplayName !== undefined && anyDisplayNameMatch) {
+                foundInDisplayName = handleMatches(userDisplayName, handleEntry.regex, handleEntry.fullDisplayNameRegex);
+            }
+
+            let foundInPosts = false;
+            if (anyPostMatch && userDefinedHandlesPostTitles) {
+                foundInPosts = userDefinedHandlesPostTitles.some(post => handleMatches(post.title, handleEntry.regex, handleEntry.fullPostTitleRegex));
+            }
+
+            if (foundInBio || foundInDisplayName || foundInPosts) {
+                handlesFound.push({ handle: handleEntry.handle, foundInBio, foundInDisplayName, foundInPosts });
+            }
+        }
 
         if (handlesFound.length > 0) {
             withMatchesCount++;
@@ -209,7 +301,7 @@ export async function gatherDefinedHandlesStats (event: TaskRequest<DefinedHandl
     await scheduler.runJob<DefinedHandlesStatsJobData>({
         name: ControlSubredditJob.DefinedHandlesStatistics,
         runAt: addSeconds(new Date(), 1),
-        data: { firstRun: false, jobGuid: crypto.randomUUID(), handlesList },
+        data: { firstRun: false, jobGuid: crypto.randomUUID() },
     });
 }
 
@@ -307,20 +399,6 @@ async function buildDefinedHandlesWikiPage () {
     await redis.del(definedHandlesRecentlyRunKey, DEFINED_HANDLES_DATA, DEFINED_HANDLES_QUEUE);
 }
 
-async function getDefinedHandles (): Promise<string[]> {
-    const definedHandles = await getEvaluatorVariable<string>("substitutions:definedhandles") ?? "";
-    if (definedHandles.length === 0) {
-        return [];
-    }
-
-    const parsedHandles = parse(definedHandles, "u");
-    if (parsedHandles.type !== "disjunction") {
-        return [];
-    }
-
-    return parsedHandles.body.map(node => node.raw);
-}
-
 async function storeDefinedHandlesData (username: string) {
     let postHistory: Post[];
     try {
@@ -328,7 +406,7 @@ async function storeDefinedHandlesData (username: string) {
             username,
             sort: "new",
             limit: 100,
-        });
+        }).then(posts => posts.filter(post => post.nsfw));
     } catch {
         // Likely shadowbanned or suspended already.
         return;
@@ -338,15 +416,18 @@ async function storeDefinedHandlesData (username: string) {
         return;
     }
 
-    const handles = await getDefinedHandles();
+    const handlesData = await getDefinedHandles();
     const foundHandles: UserDefinedHandlePost[] = [];
 
-    for (const handle of handles) {
-        const regex = new RegExp(`\\b${handle}\\b`, "u");
-        const foundPost = postHistory.find(post => regex.test(post.title));
+    if (!postHistory.some(post => handlesData.firstPassRegex.test(post.title))) {
+        return;
+    }
+
+    for (const handleEntry of handlesData.handles) {
+        const foundPost = postHistory.find(post => handleMatches(post.title, handleEntry.regex, handleEntry.fullPostTitleRegex));
         if (foundPost) {
             foundHandles.push({
-                handle,
+                handle: handleEntry.handle,
                 title: foundPost.title,
                 seen: foundPost.createdAt.getTime(),
             });
