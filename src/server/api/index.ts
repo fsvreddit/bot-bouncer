@@ -11,6 +11,7 @@ import { handleGetAutoSubsList } from "./autoSubsList.js";
 import { handleGetRecentContentForUser } from "./getRecentContentForUser.js";
 import { handlePostWikiPageUpdate } from "./postWikiPageUpdate.js";
 import { handlePostUpdateConfig } from "./postUpdateConfig.js";
+import { handleGetControlSubSettings } from "./getControlSubSettings.js";
 
 export const externalEndpointRoutes: DevvitRouteDefinition = [
     {
@@ -84,5 +85,11 @@ export const externalEndpointRoutes: DevvitRouteDefinition = [
         method: "POST",
         path: "/external/update-config",
         handler: handlePostUpdateConfig,
+    },
+    {
+        type: DevvitRouteType.ExternalEndpoint,
+        method: "GET",
+        path: "/external/control-sub-settings",
+        handler: handleGetControlSubSettings,
     },
 ];

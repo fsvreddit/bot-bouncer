@@ -65,6 +65,10 @@
             "postUpdateConfig": {
                 "endpoint": "/external/update-config",
                 "scopes": ["global"]
+            },
+            "controlSubSettings": {
+                "endpoint": "/external/control-sub-settings",
+                "scopes": ["global"]
             }
         }
     },

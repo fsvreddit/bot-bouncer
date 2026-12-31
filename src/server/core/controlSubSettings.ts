@@ -10,6 +10,7 @@ import { Octokit } from "octokit";
 import { AppSetting } from ".";
 
 const CONTROL_SUB_SETTINGS_CACHE_KEY = "controlSubSettings";
+const CONTROL_SUB_SETTINGS_LAST_UPDATED_TIMESTAMP_KEY = "ControlSubSettingsLastUpdated";
 
 export async function getControlSubSettings (): Promise<ControlSubSettings> {
     let cachedSettings: string | undefined;
@@ -124,5 +125,11 @@ export async function validateControlSubConfigChange () {
 
     await redis.set(lastCommitHashKey, commitDetails.sha);
     await redis.global.set(CONTROL_SUB_SETTINGS_CACHE_KEY, JSON.stringify(json));
+    await redis.set(CONTROL_SUB_SETTINGS_LAST_UPDATED_TIMESTAMP_KEY, new Date().getTime().toString());
     console.log("Control sub settings validated successfully");
+}
+
+export async function getControlSubSettingsLastUpdatedTimestamp () {
+    const timestamp = await redis.get(CONTROL_SUB_SETTINGS_LAST_UPDATED_TIMESTAMP_KEY);
+    return timestamp ? parseInt(timestamp, 10) : undefined;
 }
