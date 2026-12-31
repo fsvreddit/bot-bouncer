@@ -1,10 +1,10 @@
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { OnModActionRequest, T3, TriggerResponse } from "@devvit/web/shared";
 import { getExtendedDevvit, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
-import { addDays, addMinutes, addSeconds, subMinutes } from "date-fns";
+import { addDays, addMinutes, subMinutes } from "date-fns";
 import { Context } from "hono";
-import { clearAppPermissionsCache, ClientSubredditJob, ConfigWikiPage, CONTROL_SUBREDDIT, ControlSubredditJob, getControlSubSettings, getInstallDate, handleExternalSubmissionsPageUpdate, INTERNAL_BOT, isModeratorWithCache, recordWhitelistUnban, removeCachedBanStatus, removeRecordOfBan, sendMessageToWebhook } from "../core";
-import { HandleConfigWikiChangeRequestData, NotifyModTeamOnDemodRequestData } from "../tasks";
+import { clearAppPermissionsCache, ClientSubredditJob, CONTROL_SUBREDDIT, getControlSubSettings, getInstallDate, handleExternalSubmissionsPageUpdate, INTERNAL_BOT, isModeratorWithCache, recordWhitelistUnban, removeCachedBanStatus, removeRecordOfBan, sendMessageToWebhook } from "../core";
+import { NotifyModTeamOnDemodRequestData } from "../tasks";
 
 export const onModAction = async (c: Context) => {
     const event = await c.req.json<OnModActionRequest>();
@@ -107,12 +107,6 @@ async function handleModActionControlSub (event: OnModActionRequest) {
             await handleExternalSubmissionsPageUpdate();
         }
 
-        if (event.moderator.name !== context.appSlug && event.moderator.name !== INTERNAL_BOT) {
-            await Promise.all([
-                queueConfigWikiCheck(ConfigWikiPage.ControlSubSettings, event.moderator.name, 1),
-            ]);
-        }
-
         await redis.del("aiPromptCache");
     }
 
@@ -157,25 +151,4 @@ async function handleModActionControlSub (event: OnModActionRequest) {
     if ((event.action === "banuser" || event.action === "unbanuser") && event.targetUser) {
         await removeCachedBanStatus(event.targetUser.name);
     }
-}
-
-async function queueConfigWikiCheck (configWikiPage: ConfigWikiPage, updatedBy: string, delay: number) {
-    const redisKey = `configWikiQueued:${configWikiPage}`;
-    const alreadyQueued = await redis.exists(redisKey);
-    if (alreadyQueued) {
-        console.log(`handleConfigWikiChange: Another job is already queued for ${configWikiPage}, skipping this run.`);
-        return;
-    }
-
-    await redis.set(redisKey, "true", { expiration: addMinutes(new Date(), 1) });
-
-    await scheduler.runJob<HandleConfigWikiChangeRequestData>({
-        name: ControlSubredditJob.HandleConfigWikiChange,
-        runAt: addSeconds(new Date(), delay),
-        data: {
-            page: configWikiPage,
-            updatedBy,
-            jobGuid: crypto.randomUUID(),
-        },
-    });
 }

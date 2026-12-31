@@ -6,7 +6,6 @@ import { handleClassificationChangesJob } from "./handleClassificationChanges.js
 import { handleClassificationReversalsJob, handleDeleteRecordsForRemovedUsersJob, handleReversePostCreationQueueJob } from "./handleEvaluatorReversals.js";
 import { handleCleanupJob } from "./handleCleanupJob.js";
 import { handleClientSubAnnouncementsJob } from "./handleClientSubAnnouncements.js";
-import { handleConfigWikiChangeJob } from "./handleConfigWikiChange.js";
 import { handleEvaluateKarmaFarmingSubsJob, handleQueueKarmaFarmingSubsJob } from "./handleEvaluateKarmaFarmingSubs.js";
 import { handleRapidJob } from "./handleRapidJob.js";
 import { handleModQueueRemovalJob } from "./handleModQueueRemoval.js";
@@ -49,7 +48,6 @@ export { type CleanupJobData } from "./handleCleanupJob.js";
 export { type AccountReviewJobData } from "./handleAccountReview.js";
 export { type RecoveredAccountsData } from "./handleAutoAccountRecovery.js";
 export { type ClassificationReversalsJobData, type DeleteRecordsForRemovedUsersData, type ReversePostCreationQueueData } from "./handleEvaluatorReversals.js";
-export { type HandleConfigWikiChangeRequestData } from "./handleConfigWikiChange.js";
 export { type EvaluateKarmaFarmingSubsEventData } from "./handleEvaluateKarmaFarmingSubs.js";
 export { type DataExtractJobData } from "./handleDataExtract.js";
 export { type EvaluateUserJobData } from "./handleEvaluateUser.js";
@@ -119,12 +117,6 @@ const controlSubredditTaskRoutes: DevvitRouteDefinition = [
         jobName: ControlSubredditJob.PostCreationQueueReversals,
         path: "/internal/tasks/post-creation-queue-reversals",
         handler: handleReversePostCreationQueueJob,
-    },
-    {
-        type: DevvitRouteType.Task,
-        jobName: ControlSubredditJob.HandleConfigWikiChange,
-        path: "/internal/tasks/handle-config-wiki-change",
-        handler: handleConfigWikiChangeJob,
     },
     {
         type: DevvitRouteType.Task,

@@ -26,7 +26,6 @@ export enum ControlSubredditJob {
     ClassificationReversals = "classificationReversals",
     PostCreationQueueReversals = "postCreationQueueReversals",
     DeleteRecordsForRemovedUsers = "deleteRecordsForRemovedUsers",
-    HandleConfigWikiChange = "handleConfigWikiChange",
     ConditionalStatsUpdate = "conditionalStatsUpdate",
     AsyncWikiUpdate = "asyncWikiUpdate",
     BioStatsUpdate = "bioStatsUpdate",

@@ -14,10 +14,6 @@ export interface ModmailMessage {
     isHighlighted?: boolean;
 }
 
-export enum ConfigWikiPage {
-    ControlSubSettings = "controlSubSettings",
-}
-
 export enum FormName {
     ClientSubReportUser = "clientSubReportUser",
     ClientSubQueryUser = "clientSubQueryUser",

@@ -3,7 +3,7 @@ import { Context } from "hono";
 import { validateAndSaveAppealConfig } from "../core/controlSubCore/modmail";
 import { haveEvaluatorVariablesChanged } from "../core/userEvaluation";
 import { UpdateEvaluatorVariablesEventData } from "../tasks";
-import { ControlSubredditJob } from "../core";
+import { ControlSubredditJob, validateControlSubConfigChange } from "../core";
 
 async function handleEvaluatorVariableUpdate () {
     if (!await haveEvaluatorVariablesChanged()) {
@@ -24,6 +24,7 @@ export const handlePostUpdateConfig = async (c: Context): Promise<Response> => {
     await Promise.all([
         handleEvaluatorVariableUpdate(),
         validateAndSaveAppealConfig(),
+        validateControlSubConfigChange(),
     ]);
 
     return c.json({ success: true }, 200);

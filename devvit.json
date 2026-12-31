@@ -283,7 +283,6 @@
             "externalSubmissionsQueue": "/internal/tasks/external-submissions-queue",
             "flaggedUsersRechecks": "/internal/tasks/flagged-user-rechecks",
             "handleClassificationChanges": "/internal/tasks/handle-classification-changes",
-            "handleConfigWikiChange": "/internal/tasks/handle-config-wiki-change",
             "mainStatisticsUpdate": "/internal/tasks/main-statistics-update",
             "modmailArchiver": "/internal/tasks/modmail-archiver",
             "notifyModTeamOnDemod": "/internal/tasks/notify-mod-team-on-demod",

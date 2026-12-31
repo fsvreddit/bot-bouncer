@@ -1,12 +1,14 @@
-import { context, reddit, redis, WikiPage } from "@devvit/web/server";
+import { context, redis, settings } from "@devvit/web/server";
 import { ControlSubSettings, controlSubSettingsSchema } from "@fsvreddit/bot-bouncer-types";
 import { CONTROL_SUBREDDIT } from "./constants";
-import { addMinutes } from "date-fns";
+import { addMinutes, subMinutes } from "date-fns";
 import json2md from "json2md";
 import { sendMessageToWebhook } from "./utility";
 import Ajv from "ajv";
+import { parseDocument } from "yaml";
+import { Octokit } from "octokit";
+import { AppSetting } from ".";
 
-const CONTROL_SUB_SETTINGS_WIKI_PAGE = "control-sub-settings";
 const CONTROL_SUB_SETTINGS_CACHE_KEY = "controlSubSettings";
 
 export async function getControlSubSettings (): Promise<ControlSubSettings> {
@@ -32,20 +34,7 @@ export async function getControlSubSettings (): Promise<ControlSubSettings> {
     return JSON.parse(cachedSettings) as ControlSubSettings;
 }
 
-async function reportControlSubValidationError (username: string, message: string) {
-    const messageBody: json2md.DataObject[] = [
-        { p: `Hi ${username}, ` },
-        { p: `There is an issue with the control sub settings on r/${CONTROL_SUBREDDIT}:` },
-        { blockquote: message },
-        { p: `Please correct this issue as soon as possible. The settings can be found [here](https://www.reddit.com/r/${CONTROL_SUBREDDIT}/wiki/control-sub-settings).` },
-    ];
-
-    await reddit.sendPrivateMessage({
-        subject: "Validation error in r/BotBouncer control sub settings",
-        text: json2md(messageBody),
-        to: username,
-    });
-
+async function reportControlSubValidationError (username: string | undefined, message: string) {
     const controlSubSettings = await getControlSubSettings();
     if (controlSubSettings.monitoringWebhook) {
         const discordMessageBody: json2md.DataObject[] = [
@@ -57,41 +46,83 @@ async function reportControlSubValidationError (username: string, message: strin
     }
 }
 
-export async function validateControlSubConfigChange (username: string) {
+function parseJsonFromYaml (content: string): ControlSubSettings {
+    const parsed = parseDocument(content);
+    return parsed.toJSON() as ControlSubSettings;
+}
+
+export async function validateControlSubConfigChange () {
     if (context.subredditName !== CONTROL_SUBREDDIT) {
         throw new Error("validateControlSubConfigChange can only be called in the control subreddit");
     }
 
-    const redisKey = "lastControlSubRevision";
-    const lastRevision = await redis.get(redisKey);
+    const lastCommitHashKey = "LastControlSubSettingsCommitHash";
+    const lastHash = await redis.get(lastCommitHashKey);
 
-    let wikiPage: WikiPage | undefined;
-    try {
-        wikiPage = await reddit.getWikiPage(CONTROL_SUBREDDIT, CONTROL_SUB_SETTINGS_WIKI_PAGE, {});
-    } catch {
-        //
+    const githubApiKey = await settings.get<string>(AppSetting.GithubToken);
+    if (!githubApiKey) {
+        console.error("Evaluator Variables: Github API key is not set.");
+        return;
     }
 
-    if (!wikiPage || wikiPage.revisionId === lastRevision) {
+    const octokit = new Octokit({
+        auth: githubApiKey,
+    });
+
+    const result = await octokit.rest.repos.listCommits({
+        owner: "fsvreddit",
+        repo: "bot-bouncer-config",
+        path: "config/control-sub-settings.yaml",
+        since: subMinutes(new Date(), 5).toISOString(),
+    });
+
+    if (result.data.length === 0) {
+        return;
+    }
+
+    const latestCommit = result.data[0];
+    if (!latestCommit || latestCommit.sha === lastHash) {
+        return;
+    }
+
+    const commitDetails = { sha: latestCommit.sha, author: latestCommit.commit.author?.name, date: latestCommit.commit.author?.date };
+
+    const fetchResult = await octokit.rest.repos.getContent({
+        owner: "fsvreddit",
+        repo: "bot-bouncer-config",
+        path: "config/control-sub-settings.yaml",
+        mediaType: {
+            format: "raw",
+        },
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-never
+    const appealData = typeof fetchResult.data === "string" ? fetchResult.data as string : undefined;
+    if (!appealData) {
+        console.error("Failed to fetch control sub settings data.");
+        return;
+    }
+
+    if (!appealData) {
         return;
     }
 
     let json: ControlSubSettings | undefined;
     try {
-        json = JSON.parse(wikiPage.content) as ControlSubSettings;
+        json = parseJsonFromYaml(appealData);
     } catch {
-        await reportControlSubValidationError(username, "Invalid JSON in control sub settings");
+        await reportControlSubValidationError(commitDetails.author, "Invalid YAML in control sub settings");
         return;
     }
 
     const ajv = new Ajv();
     const validate = ajv.compile(controlSubSettingsSchema);
     if (!validate(json)) {
-        await reportControlSubValidationError(username, `Control sub settings are invalid: ${ajv.errorsText(validate.errors)}`);
+        await reportControlSubValidationError(commitDetails.author, `Control sub settings are invalid: ${ajv.errorsText(validate.errors)}`);
         return;
     }
 
-    await redis.set(redisKey, wikiPage.revisionId);
-    await redis.global.set(CONTROL_SUB_SETTINGS_CACHE_KEY, wikiPage.content);
+    await redis.set(lastCommitHashKey, commitDetails.sha);
+    await redis.global.set(CONTROL_SUB_SETTINGS_CACHE_KEY, JSON.stringify(json));
     console.log("Control sub settings validated successfully");
 }
