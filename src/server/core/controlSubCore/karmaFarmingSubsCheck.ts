@@ -218,6 +218,33 @@ async function rebalanceCohorts () {
     console.log(`Karma Farming Subs: Rebalanced cohorts by moving ${accountsToMove.length} ${pluralize("account", accountsToMove.length)} of ${allAccounts.length} total queued accounts.`);
 }
 
+async function runSplitCohortJobs () {
+    await Promise.all([
+        scheduler.runJob<EvaluateKarmaFarmingSubsEventData>({
+            name: ControlSubredditJob.EvaluateKarmaFarmingSubs,
+            runAt: new Date(),
+            data: {
+                firstRun: true,
+                cohort: "evens",
+                jobGuid: crypto.randomUUID(),
+            },
+        }),
+        scheduler.runJob<EvaluateKarmaFarmingSubsEventData>({
+            name: ControlSubredditJob.EvaluateKarmaFarmingSubs,
+            runAt: new Date(),
+            data: {
+                firstRun: true,
+                cohort: "odds",
+                jobGuid: crypto.randomUUID(),
+            },
+        }),
+    ]);
+}
+
+function getCohortInProgressKey (cohort: string) {
+    return `KarmaFarmingSubsOngoing:${cohort}`;
+}
+
 export async function evaluateKarmaFarmingSubs (event: TaskRequest<EvaluateKarmaFarmingSubsEventData>) {
     const jobGuid = event.data.jobGuid;
     if (jobGuid && await hasEventBeenHandled(`job:${jobGuid}`, { expiration: addMinutes(new Date(), 5) })) {
@@ -230,6 +257,8 @@ export async function evaluateKarmaFarmingSubs (event: TaskRequest<EvaluateKarma
         return;
     }
 
+    const thresholdForSplitJobs = 5000;
+
     if (event.data.firstRun && !event.data.cohort) {
         try {
             await rebalanceCohorts();
@@ -239,27 +268,13 @@ export async function evaluateKarmaFarmingSubs (event: TaskRequest<EvaluateKarma
             console.error(`Karma Farming Subs: Error rebalancing cohorts. Entries in queue: ${entriesInQueue} Error: ${message}.`);
         }
 
-        await Promise.all([
-            scheduler.runJob<EvaluateKarmaFarmingSubsEventData>({
-                name: ControlSubredditJob.EvaluateKarmaFarmingSubs,
-                runAt: new Date(),
-                data: {
-                    firstRun: true,
-                    cohort: "evens",
-                    jobGuid: crypto.randomUUID(),
-                },
-            }),
-            scheduler.runJob<EvaluateKarmaFarmingSubsEventData>({
-                name: ControlSubredditJob.EvaluateKarmaFarmingSubs,
-                runAt: new Date(),
-                data: {
-                    firstRun: true,
-                    cohort: "odds",
-                    jobGuid: crypto.randomUUID(),
-                },
-            }),
-        ]);
-        return;
+        const totalAccountsQueued = await redis.global.zCard(ACCOUNTS_QUEUED_KEY);
+        if (totalAccountsQueued < thresholdForSplitJobs) {
+            event.data.cohort = "all";
+        } else {
+            await runSplitCohortJobs();
+            return;
+        }
     }
 
     const cohort = event.data.cohort;
@@ -268,8 +283,12 @@ export async function evaluateKarmaFarmingSubs (event: TaskRequest<EvaluateKarma
         return;
     }
 
-    const inProgressKey = `KarmaFarmingSubsOngoing:${cohort}`;
+    const inProgressKey = getCohortInProgressKey(cohort);
     if (event.data.firstRun && await redis.exists(inProgressKey)) {
+        return;
+    }
+
+    if (event.data.firstRun && cohort === "all" && await redis.exists(getCohortInProgressKey("evens"), getCohortInProgressKey("odds"))) {
         return;
     }
 
@@ -283,12 +302,19 @@ export async function evaluateKarmaFarmingSubs (event: TaskRequest<EvaluateKarma
 
     const accounts = await redis.global.zRange(ACCOUNTS_QUEUED_KEY, 0, 9999)
         .then((allAccounts) => {
-            if (cohort === "evens") {
+            if (cohort === "all") {
+                return allAccounts;
+            } else if (cohort === "evens") {
                 return allAccounts.filter(item => item.score % 2 === 0);
             } else {
                 return allAccounts.filter(item => item.score % 2 !== 0);
             }
         });
+
+    if (cohort === "all" && accounts.length > thresholdForSplitJobs) {
+        await runSplitCohortJobs();
+        return;
+    }
 
     if (accounts.length === 0) {
         console.log("Karma Farming Subs: No accounts to evaluate.");

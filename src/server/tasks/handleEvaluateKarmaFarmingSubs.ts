@@ -6,7 +6,7 @@ import { addSeconds } from "date-fns";
 
 export type EvaluateKarmaFarmingSubsEventData = {
     firstRun?: boolean;
-    cohort?: "evens" | "odds";
+    cohort?: "evens" | "odds" | "all";
     jobGuid?: string;
 };
 
