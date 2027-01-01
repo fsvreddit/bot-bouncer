@@ -1,4 +1,4 @@
-import { context, redis } from "@devvit/web/server";
+import { cache, context, redis } from "@devvit/web/server";
 import { isBanned, isModerator } from "@fsvreddit/fsv-devvit-web-helpers";
 import { HitReason, HitReasonDetailed, UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { addDays, addHours, formatDuration, intervalToDuration } from "date-fns";
@@ -217,10 +217,20 @@ export function normaliseHitReasons (hitReasons: HitReason[]): HitReasonDetailed
     return hitReasons.map(normaliseHitReason);
 }
 
-export async function accountIsBotBouncerApp (username: string) {
-    const controlSubSettings = await getControlSubSettings();
-    const botBouncerBots = new Set(controlSubSettings.botBouncerBots.map(username => username.toLowerCase()));
-    return botBouncerBots.has(username.toLowerCase());
+export async function accountIsBotBouncerApp (username?: string) {
+    if (!username) {
+        return false;
+    }
+
+    if (username === context.appSlug) {
+        return true;
+    }
+
+    return await cache(async () => {
+        const controlSubSettings = await getControlSubSettings();
+        const botBouncerBots = new Set(controlSubSettings.botBouncerBots.map(username => username.toLowerCase()));
+        return botBouncerBots.has(username.toLowerCase());
+    }, { key: `accountIsBotBouncerApp:${username}`, ttl: 20 });
 }
 
 export function getHitReasonText (hitReasonInput?: HitReason): string | undefined {

@@ -1,7 +1,7 @@
 import { context, reddit, redis, scheduler, TaskRequest, User, WikiPage } from "@devvit/web/server";
 import { isT3 } from "@devvit/web/shared";
 import { ExternalSubmission, UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, expireKeyAt, getControlSubSettings, getUserStatus, INTERNAL_BOT, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queueKarmaFarmingAccounts, queuePostCreation, storeAccountInitialEvaluationResults, userIsTrustedSubmitter } from ".";
+import { accountIsBotBouncerApp, AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, expireKeyAt, getControlSubSettings, getUserStatus, INTERNAL_BOT, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queueKarmaFarmingAccounts, queuePostCreation, storeAccountInitialEvaluationResults, userIsTrustedSubmitter } from ".";
 import { addDays, addMinutes, addSeconds, addWeeks } from "date-fns";
 import { getPostOrCommentById, getUserExtendedFromUser, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import json2md from "json2md";
@@ -177,7 +177,7 @@ export async function addExternalSubmissionToPostCreationQueue (item: ExternalSu
         },
         immediate,
         commentToAdd,
-        removeComment: item.publicContext === false,
+        removeComment: item.submitter === undefined || !await accountIsBotBouncerApp(item.submitter),
         reportContext: item.reportContext,
         evaluatorsChecked: item.evaluationResults !== undefined && item.evaluationResults.length > 0,
     };

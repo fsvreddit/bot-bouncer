@@ -18,7 +18,7 @@
     "@devvit/start": "0.15.9",
     "@devvit/web": "0.15.9",
     "@fsvreddit/bot-bouncer-evaluation": "^0.9.23",
-    "@fsvreddit/bot-bouncer-types": "^1.0.13",
+    "@fsvreddit/bot-bouncer-types": "^1.0.14",
     "@fsvreddit/fsv-devvit-web-helpers": "^1.0.3",
     "@hono/node-server": "^2.1.4",
     "@wordpress/wordcount": "^5.0.0",
@@ -34,7 +34,7 @@
     "openai": "^7.4.0",
     "pako": "^3.0.0",
     "pluralize": "^8.0.0",
-    "recheck": "^4.5.0",
+    "recheck": "^5.0.0",
     "regjsparser": "^1.0.0",
     "yaml": "^2.8.1"
   },

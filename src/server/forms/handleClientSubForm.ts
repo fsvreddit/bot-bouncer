@@ -8,7 +8,6 @@ import { addClassificationQueryToQueue } from "../core/controlSubCore/modmail/cl
 
 interface ReportFormData {
     reportContext: string;
-    publicContext: boolean;
     sendFeedback: boolean;
 }
 
@@ -60,7 +59,6 @@ export const handleReportForm = async (c: Context) => {
             subreddit: context.subredditName,
             submitter: currentUser?.username,
             reportContext: data.reportContext,
-            publicContext: data.publicContext,
             targetId: target.id,
             sendFeedback: data.sendFeedback,
             immediate: true,

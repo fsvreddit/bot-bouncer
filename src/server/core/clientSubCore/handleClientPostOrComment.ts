@@ -420,15 +420,13 @@ async function checkAndReportPotentialBot (username: string, target: Post | OnCo
         return;
     }
 
-    const currentUser = await reddit.getCurrentUser();
-
     const targetItem = await getPostOrCommentById(targetId as T1 | T3);
     const reportContext = `Automatically reported via a [${isT3(targetItem.id) ? "post" : "comment"}](${targetItem.permalink}) on /r/${targetItem.subredditName}`;
 
     await addExternalSubmissionFromExternal({
         username: user.username,
         subreddit: context.subredditName,
-        submitter: currentUser?.username,
+        submitter: context.appSlug,
         reportContext,
         immediate: true,
         targetId: targetItem.id,

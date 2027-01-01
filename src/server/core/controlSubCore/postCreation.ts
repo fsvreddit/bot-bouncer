@@ -64,9 +64,10 @@ async function addReportContextComment (submission: AsyncSubmission, post: Post)
         text: submission.commentToAdd,
     });
 
-    await newComment.distinguish();
     if (submission.removeComment) {
         await newComment.remove();
+    } else {
+        await newComment.distinguish();
     }
 }
 

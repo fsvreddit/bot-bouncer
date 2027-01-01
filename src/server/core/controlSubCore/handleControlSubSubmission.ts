@@ -201,7 +201,7 @@ export async function handleControlSubSubmission (opts: {
             reportContext,
             details: newDetails,
             commentToAdd: contextComment,
-            removeComment: contextComment !== undefined ? true : undefined,
+            removeComment: true,
             callback: {
                 postId: opts.postId,
                 comment: json2md([

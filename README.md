@@ -53,6 +53,7 @@ If an account was banned by Bot Bouncer on a sub but successfully appeals via r/
 * Improved detection capabilities for certain styles of NSFW hacked accounts
 * Fixed an issue that would prevent Bot Bouncer from removing posts or comments that had been filtered by Reddit
 * Performance improvements - now uses less Dev Platform resources during account evaluation on some subreddits
+* Removed the ability to make submission context public. Bot Bouncer moderators will still see feedback.
 
 For older versions, please see the [full changelog](https://github.com/fsvreddit/bot-bouncer/blob/main/changelog.md).
 

@@ -7,7 +7,6 @@ import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 
 enum ReportFormField {
     ReportContext = "reportContext",
-    PublicContext = "publicContext",
     SendFeedback = "sendFeedback",
 }
 
@@ -129,13 +128,6 @@ export const handleClientSubredditMenu = async (request: MenuItemRequest): Promi
                         helpText: "This is in case it is not obvious that this is a bot",
                         lineHeight: 4,
                         name: ReportFormField.ReportContext,
-                    },
-                    {
-                        type: "boolean",
-                        label: "Show the above text publicly on the post on r/BotBouncer",
-                        helpText: "Your username will be kept private",
-                        defaultValue: true,
-                        name: ReportFormField.PublicContext,
                     },
                     {
                         type: "boolean",
