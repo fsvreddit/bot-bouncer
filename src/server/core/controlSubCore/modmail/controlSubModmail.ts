@@ -222,9 +222,26 @@ export async function handleControlSubredditModmail (modmail: ModmailMessage) {
         }
     }
 
-    if (modmail.participant && modmail.bodyMarkdown.startsWith("!testappeal")) {
+    if (modmail.bodyMarkdown.startsWith("!testappeal")) {
+        const commandRegex = /^!testappeal(?: ([A-Za-z0-9_-]{3,20}))?/;
+        const commandMatch = commandRegex.exec(modmail.bodyMarkdown);
+        if (!commandMatch) {
+            return;
+        }
+
+        const username = commandMatch[1] ?? modmail.participant;
+
+        if (!username) {
+            await reddit.modMail.reply({
+                conversationId: modmail.conversationId,
+                body: "Could not determine the username to check the appeal for.",
+                isInternal: true,
+            });
+            return;
+        }
+
         const appealConfigs = await getAppealConfig();
-        const currentStatus = await getUserStatus(modmail.participant);
+        const currentStatus = await getUserStatus(username);
         if (!currentStatus) {
             await reddit.modMail.reply({
                 conversationId: modmail.conversationId,
@@ -237,7 +254,7 @@ export async function handleControlSubredditModmail (modmail: ModmailMessage) {
                 userStatus: UserStatus.Banned,
             };
 
-            const matchedAppealConfig = await getMatchedAppealConfig(modmail.participant, statusToCheck, appealConfigs, modmail.firstMessageBodyMarkdown, true);
+            const matchedAppealConfig = await getMatchedAppealConfig(username, statusToCheck, appealConfigs, modmail.firstMessageBodyMarkdown, true);
             let response: string;
             if (matchedAppealConfig) {
                 response = `Matched appeal config: ${matchedAppealConfig.name}`;
