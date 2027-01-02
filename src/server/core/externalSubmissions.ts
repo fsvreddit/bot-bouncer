@@ -1,9 +1,9 @@
 import { context, reddit, redis, scheduler, TaskRequest, User, WikiPage } from "@devvit/web/server";
 import { isT3 } from "@devvit/web/shared";
 import { ExternalSubmission, UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { accountIsBotBouncerApp, AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, expireKeyAt, getControlSubSettings, getUserStatus, INTERNAL_BOT, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queueKarmaFarmingAccounts, queuePostCreation, storeAccountInitialEvaluationResults, userIsTrustedSubmitter } from ".";
+import { accountIsBotBouncerApp, AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, expireKeyAt, getControlSubSettings, getUserSerializedFromUser, getUserStatus, INTERNAL_BOT, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queueKarmaFarmingAccounts, queuePostCreation, storeAccountInitialEvaluationResults, userIsTrustedSubmitter } from ".";
 import { addDays, addMinutes, addSeconds, addWeeks } from "date-fns";
-import { getPostOrCommentById, getUserExtendedFromUser, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getPostOrCommentById, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import json2md from "json2md";
 import pluralize from "pluralize";
 import { getEvaluatorVariables } from "./userEvaluation";
@@ -165,7 +165,7 @@ export async function addExternalSubmissionToPostCreationQueue (item: ExternalSu
     }
 
     const submission: AsyncSubmission = {
-        user: getUserExtendedFromUser(user),
+        user: getUserSerializedFromUser(user),
         submitter: item.submitter,
         details: {
             userStatus: initialStatus,

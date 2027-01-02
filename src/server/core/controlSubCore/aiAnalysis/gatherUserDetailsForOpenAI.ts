@@ -1,6 +1,6 @@
 import { Post, reddit } from "@devvit/web/server";
 import { isT3 } from "@devvit/web/shared";
-import { getCommentsAndPostsByUserWithRetry, getUserExtended, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import { CONTROL_SUBREDDIT } from "../../constants";
 import { evaluateUserAccount, getAccountInitialEvaluationResults } from "..";
 import { normaliseHitReason } from "../..";
@@ -15,12 +15,12 @@ interface PostInfo {
 
 export async function getUserInfoForOpenAI (username: string) {
     try {
-        const user = await getUserExtended(username);
+        const user = await getUserOrUndefined(username);
         if (!user) {
             return;
         }
 
-        const socialLinks = await getUserSocialLinks(username);
+        const socialLinks = await user.getSocialLinks();
 
         const history = await getCommentsAndPostsByUserWithRetry({
             username,
@@ -80,7 +80,16 @@ export async function getUserInfoForOpenAI (username: string) {
 
         return {
             userInfo: {
-                ...user,
+                username: user.username,
+                createdAt: user.createdAt.toISOString(),
+                linkKarma: user.linkKarma,
+                commentKarma: user.commentKarma,
+                nsfw: user.nsfw,
+                moderatesSubreddits: user.isModerator,
+                hasRedditPremium: user.hasRedditPremium,
+                hasVerifiedEmail: user.hasVerifiedEmail,
+                displayName: user.displayName,
+                aboutDescription: user.about,
                 socialLinks: socialLinks.map(link => ({ title: link.title, url: link.outboundUrl })),
             },
             modNotesAboutUser: modNotes.map(note => ({

@@ -1,6 +1,6 @@
 import { Comment, context, Post, reddit, redis, scheduler, TaskRequest } from "@devvit/web/server";
 import { T2, T3 } from "@devvit/web/shared";
-import { getCommentsAndPostsByUserWithRetry, getPostsByUserWithRetry, getUserExtended, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getPostsByUserWithRetry, getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addDays, addMinutes, addSeconds, addWeeks, subDays, subMinutes, subSeconds } from "date-fns";
 import { CONTROL_SUBREDDIT, PostFlairTemplate } from "./constants";
 import { getControlSubSettings } from "./controlSubSettings";
@@ -58,8 +58,7 @@ export async function isUserSubmitterOrMod (username: string): Promise<boolean> 
 enum UserActiveStatus {
     Active = "active",
     Deleted = "deleted",
-    Suspended = "suspended",
-    Shadowbanned = "shadowbanned",
+    SuspendedOrShadowbanned = "shadowbanned",
 }
 
 interface UserActiveResult {
@@ -68,10 +67,7 @@ interface UserActiveResult {
 }
 
 async function userActive (username: string): Promise<UserActiveResult> {
-    const user = await getUserExtended(username);
-    if (user?.isSuspended) {
-        return { status: UserActiveStatus.Suspended };
-    }
+    const user = await getUserOrUndefined(username);
 
     if (user) {
         return { status: UserActiveStatus.Active, userId: user.id };
@@ -93,7 +89,7 @@ async function userActive (username: string): Promise<UserActiveResult> {
             user: username,
         }).all();
         // User is either suspended or shadowbanned.
-        return { status: UserActiveStatus.Shadowbanned };
+        return { status: UserActiveStatus.SuspendedOrShadowbanned };
     } catch {
         // User is deleted.
         return { status: UserActiveStatus.Deleted };

@@ -4,7 +4,7 @@ import { EvaluationResult } from "@fsvreddit/bot-bouncer-types";
 import { addMilliseconds, differenceInDays, differenceInHours, differenceInMilliseconds, differenceInMinutes, differenceInSeconds, Duration, format, formatDuration, getYear, intervalToDuration, startOfDecade } from "date-fns";
 import json2md from "json2md";
 import { ALL_RELEVANT_EVALUTORS, AppSetting, CONTROL_SUBREDDIT, getAccountInitialEvaluationResults, getInitialAccountProperties, getUserStatus, median, normaliseHitReason } from "../..";
-import { getCommentsByUserWithRetry, getExtendedDevvit, getPostsByUserWithRetry, getUserOrUndefined, getUserSocialLinks } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsByUserWithRetry, getPostsByUserWithRetry, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import markdownEscape from "markdown-escape";
 import { getEvaluatorVariables } from "../../userEvaluation";
 import pluralize from "pluralize";
@@ -222,25 +222,15 @@ function areSocialLinksDifferent (originalLinks: UserSocialLink[], currentLinks:
     return false;
 }
 
-async function getPostDates (postIds: string[]): Promise<Record<T3, Date>> {
-    try {
-        const results = await getExtendedDevvit().redditAPIPlugins.Listings.ById({ postIds: postIds.join(",") }, context.metadata);
-        if (!results.data) {
-            return {};
-        }
+async function getPostDates (postIds: T3[]): Promise<Record<T3, Date>> {
+    const postDates: Record<T3, Date> = {};
 
-        const postDates: Record<T3, Date> = {};
-        for (const post of results.data.children.map(entry => entry.data)) {
-            if (!post?.id || !post.created) {
-                continue;
-            }
-            postDates[`t3_${post.id}`] = new Date(post.created * 1000);
-        }
-        return postDates;
-    } catch (error) {
-        console.error("Error fetching post dates for post IDs", error);
-        return {};
-    }
+    await Promise.allSettled(uniq(postIds).map(async (postId) => {
+        const post = await reddit.getPostById(postId);
+        postDates[postId] = post.createdAt;
+    }));
+
+    return postDates;
 }
 
 async function getPostRecency (comments: Comment[]): Promise<string | undefined> {
@@ -359,7 +349,7 @@ export async function getSummaryForUser (user: string, source: "modmail" | "subm
         accountPropsBullets.push(`Account flags: ${userStatus.flags.join(", ")}`);
     }
 
-    const socialLinks = await getUserSocialLinks(username);
+    const socialLinks = await userObj.getSocialLinks();
     const uniqueSocialLinks = compact(uniq(socialLinks.map(link => link.outboundUrl)));
     if (uniqueSocialLinks.length > 0) {
         if (source === "modmail") {

@@ -5,13 +5,13 @@ import { hGetAllChunked } from "./redisHelpers";
 import { CONTROL_SUBREDDIT } from "./constants";
 import { addDays, addHours, addMinutes, subDays, subMonths } from "date-fns";
 import { getUsernameFromUrl, statusOrFlagToStatusAndFlags } from "./utility";
-import { getUserSocialLinks, UserExtended } from "@fsvreddit/fsv-devvit-web-helpers";
 import { setCleanupForSubmittersAndMods, setCleanupForUser } from "./cleanup";
 import pluralize from "pluralize";
-import { deleteAccountInitialEvaluationResults, deleteRenameRecords, statusToFlair } from ".";
+import { deleteAccountInitialEvaluationResults, deleteRenameRecords, statusToFlair, UserSerialized } from ".";
 import { queueSubmitterForSuccessRateUpdate, storeClassificationEvent } from "./controlSubCore/statistics";
 import { deleteAppealRecordsForUser, removeUserFromReversalsQueue } from "./controlSubCore/modmail";
 import { compact, fromPairs, uniq } from "lodash-es";
+import { getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 
 const RECENT_CHANGES_STORE = "RecentChangesStore";
 
@@ -332,26 +332,32 @@ export async function removeRecordOfSubmitterOrMod (username: string) {
     console.log(`Cleanup: Removed ${entriesUpdated} ${pluralize("record", entriesUpdated)} of ${username} as submitter or operator`);
 }
 
-export async function storeInitialAccountProperties (userExtended: UserExtended) {
+export async function storeInitialAccountProperties (user: UserSerialized) {
     const promises: Promise<number>[] = [];
-    if (userExtended.userDescription && userExtended.userDescription.trim().length > 0) {
-        promises.push(redis.hSet(BIO_TEXT_STORE, { [userExtended.username]: userExtended.userDescription }));
-        console.log(`Data Store: Stored bio for ${userExtended.username}`);
+    if (user.about.trim().length > 0) {
+        promises.push(redis.hSet(BIO_TEXT_STORE, { [user.username]: user.about }));
+        console.log(`Data Store: Stored bio for ${user.username}`);
     }
 
-    if (userExtended.displayName && userExtended.displayName !== userExtended.username && userExtended.displayName !== `u_${userExtended.username}`) {
-        promises.push(redis.hSet(DISPLAY_NAME_STORE, { [userExtended.username]: userExtended.displayName }));
-        console.log(`Data Store: Stored display name for ${userExtended.username}`);
+    if (user.displayName && user.displayName !== user.username && user.displayName !== `u_${user.username}`) {
+        promises.push(redis.hSet(DISPLAY_NAME_STORE, { [user.username]: user.displayName }));
+        console.log(`Data Store: Stored display name for ${user.username}`);
     }
 
     try {
-        const socialLinks = await getUserSocialLinks(userExtended.username);
+        const socialLinks = await getUserOrUndefined(user.username).then((user) => {
+            if (!user) {
+                return [];
+            }
+            return user.getSocialLinks();
+        });
+
         if (socialLinks.length > 0) {
-            promises.push(redis.hSet(SOCIAL_LINKS_STORE, { [userExtended.username]: JSON.stringify(socialLinks) }));
-            console.log(`Data Store: Stored social links for ${userExtended.username}`);
+            promises.push(redis.hSet(SOCIAL_LINKS_STORE, { [user.username]: JSON.stringify(socialLinks) }));
+            console.log(`Data Store: Stored social links for ${user.username}`);
         }
     } catch (error) {
-        console.error(`Data Store: Failed to store social links for ${userExtended.username}`, error);
+        console.error(`Data Store: Failed to store social links for ${user.username}`, error);
     }
 
     await Promise.allSettled(promises);

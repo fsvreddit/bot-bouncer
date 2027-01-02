@@ -1,23 +1,3 @@
-import { vi } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {
-        subredditId: "t5_test",
-        subredditName: "BotBouncer",
-    },
-    redis: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getExtendedDevvit: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-}));
-
 import { assert, describe, it } from "vitest";
 import devvitConfig from "../../../devvit.json";
 import { AppSetting } from "./appSettings.js";

@@ -2,7 +2,6 @@ import { context, Post, reddit, redis, scheduler, ZMember } from "@devvit/web/se
 import { T3 } from "@devvit/web/shared";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { CONTROL_SUBREDDIT, INTERNAL_BOT, PostFlairTemplate } from "../constants";
-import { UserExtended } from "@fsvreddit/fsv-devvit-web-helpers";
 import { getUserStatus, setUserStatus, storeInitialAccountProperties, UserDetails } from "../dataStore";
 import { addDays, addMinutes, addSeconds, differenceInMinutes, format } from "date-fns";
 import { isUserSubmitterOrMod } from "../cleanup";
@@ -10,7 +9,7 @@ import { ControlSubredditJob } from "../schedulerJobs";
 import { getControlSubSettings } from "../controlSubSettings";
 import { formatTimeSince, isBannedWithCache, sendMessageToWebhook, updateWebhookMessage } from "../utility";
 import pluralize from "pluralize";
-import { queueSendFeedback, recordBotPostCreated } from ".";
+import { queueSendFeedback, recordBotPostCreated, UserSerialized } from ".";
 import { EvaluateUserJobData, StoreDefinedHandlesDataJobData } from "../../tasks";
 import { storeRenameRecords } from "../renames";
 
@@ -28,7 +27,7 @@ const SUBMISSION_QUEUE = "submissionQueue";
 const SUBMISSION_DETAILS = "submissionDetails";
 
 export interface AsyncSubmission {
-    user: UserExtended;
+    user: UserSerialized;
     submitter?: string;
     details: UserDetails;
     commentToAdd?: string;
@@ -99,7 +98,7 @@ async function createNewSubmission (submission: AsyncSubmission) {
 
     let forceManualReview = false;
     const forceManualReviewReasons: string[] = [];
-    if (submission.user.isGold) {
+    if (submission.user.hasRedditPremium) {
         forceManualReview = true;
         forceManualReviewReasons.push("Reddit Premium");
     }

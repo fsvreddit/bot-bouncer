@@ -1,8 +1,8 @@
 import { context, reddit } from "@devvit/web/server";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { getUserExtended } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import Ajv, { JSONSchemaType } from "ajv";
-import { AsyncSubmission, PostCreationQueueResult, queuePostCreation } from "..";
+import { AsyncSubmission, getUserSerializedFromUser, PostCreationQueueResult, queuePostCreation } from "..";
 import { CONTROL_SUBREDDIT, getControlSubSettings, getUserStatus, ModmailMessage } from "../..";
 import json2md from "json2md";
 import markdownEscape from "markdown-escape";
@@ -69,7 +69,7 @@ async function handleBulkItems (items: BulkItem[]): Promise<number> {
     await Promise.all(items.map(async (item) => {
         const { username, initialStatus, submitter, reason } = item;
 
-        const user = await getUserExtended(username);
+        const user = await getUserOrUndefined(username);
         if (!user) {
             console.log(`Bulk submission: User ${username} is deleted or shadowbanned, skipping.`);
             return;
@@ -91,7 +91,7 @@ async function handleBulkItems (items: BulkItem[]): Promise<number> {
         }
 
         submissions.push({
-            user,
+            user: getUserSerializedFromUser(user),
             submitter,
             reportContext: reason,
             details: {

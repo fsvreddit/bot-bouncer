@@ -7,3 +7,4 @@ export * from "./karmaFarmingSubsCheck.js";
 export * from "./postCreation.js";
 export * from "./reportingHelpers.js";
 export * from "./submissionFeedback.js";
+export * from "./userSerialized.js";

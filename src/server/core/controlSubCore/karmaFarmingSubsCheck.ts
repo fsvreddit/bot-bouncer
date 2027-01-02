@@ -2,8 +2,8 @@ import { context, Post, reddit, redis, scheduler, TaskRequest, ZMember } from "@
 import { getEvaluatorVariables } from "../userEvaluation";
 import { addMinutes, addSeconds, differenceInMinutes, subMinutes, subWeeks } from "date-fns";
 import { JsonValue } from "@devvit/web/shared";
-import { AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, getAllKnownUsers, getControlSubSettings, getUserStatus, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queuePostCreation, storeAccountInitialEvaluationResults, UserDetails, userHasContinuousNSFWHistory } from "..";
-import { getUserExtended, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { AsyncSubmission, CONTROL_SUBREDDIT, ControlSubredditJob, evaluateUserAccount, getAllKnownUsers, getControlSubSettings, getUserSerializedFromUser, getUserStatus, isUserAlreadyQueued, PostCreationQueueResult, promotePositionInQueue, queuePostCreation, storeAccountInitialEvaluationResults, UserDetails, userHasContinuousNSFWHistory } from "..";
+import { getUserOrUndefined, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import json2md from "json2md";
 import pluralize from "pluralize";
@@ -117,7 +117,7 @@ async function evaluateAndHandleUser (username: string, variables: Record<string
 
     const hasContinuousNSFWHistory = await userHasContinuousNSFWHistory(username);
 
-    const user = await getUserExtended(username);
+    const user = await getUserOrUndefined(username);
     if (!user) {
         return;
     }
@@ -131,7 +131,7 @@ async function evaluateAndHandleUser (username: string, variables: Record<string
     };
 
     const submission: AsyncSubmission = {
-        user,
+        user: getUserSerializedFromUser(user),
         details: newDetails,
         commentToAdd: json2md([
             { p: "This user was detected automatically through proactive bot hunting activity." },

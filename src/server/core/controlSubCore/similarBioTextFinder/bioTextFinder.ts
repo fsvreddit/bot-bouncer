@@ -1,15 +1,15 @@
 import { context, Post, reddit, redis } from "@devvit/web/server";
 import { JsonValue } from "@devvit/web/shared";
-import { getUserExtended } from "@fsvreddit/fsv-devvit-web-helpers";
 import { addDays, addHours } from "date-fns";
 import { getEvaluatorVariables } from "../../userEvaluation";
 import { SequenceMatcher } from "./difflib";
 import { getSubstitutedText } from "./substitutions";
 import json2md from "json2md";
-import { AsyncSubmission, evaluateUserAccount, getUserStatus, PostCreationQueueResult, queuePostCreation } from "../..";
+import { AsyncSubmission, evaluateUserAccount, getUserSerializedFromUser, getUserStatus, PostCreationQueueResult, queuePostCreation } from "../..";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import pluralize from "pluralize";
 import { compact, uniq } from "lodash-es";
+import { getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 
 interface UserBioText {
     username: string;
@@ -27,14 +27,14 @@ async function getBioTextForUser (username: string): Promise<UserBioText | undef
         return { username, bioText: cachedBioText };
     }
 
-    const user = await getUserExtended(username);
-    if (!user?.userDescription) {
+    const user = await getUserOrUndefined(username);
+    if (!user?.about) {
         await redis.set(cacheKey, "undefined", { expiration: addDays(new Date(), 7) });
         return;
     }
 
-    await redis.set(cacheKey, user.userDescription, { expiration: addDays(new Date(), 1) });
-    return { username, bioText: user.userDescription };
+    await redis.set(cacheKey, user.about, { expiration: addDays(new Date(), 1) });
+    return { username, bioText: user.about };
 }
 
 async function getDistinctUsersFromSubreddit (subredditName: string): Promise<string[]> {
@@ -197,13 +197,13 @@ export async function addAllUsersFromModmail (conversationId: string, submitter:
 
     const submissions: AsyncSubmission[] = [];
     for (const username of usersToAdd) {
-        const user = await getUserExtended(username);
+        const user = await getUserOrUndefined(username);
         if (!user) {
             continue;
         }
 
         submissions.push({
-            user,
+            user: getUserSerializedFromUser(user),
             details: {
                 userStatus: initialStatus,
                 lastUpdate: new Date().getTime(),

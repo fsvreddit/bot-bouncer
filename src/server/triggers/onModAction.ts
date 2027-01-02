@@ -1,9 +1,9 @@
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { OnModActionRequest, T3, TriggerResponse } from "@devvit/web/shared";
-import { getExtendedDevvit, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
-import { addDays, addMinutes, subMinutes } from "date-fns";
+import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { addDays, addMinutes } from "date-fns";
 import { Context } from "hono";
-import { clearAppPermissionsCache, ClientSubredditJob, CONTROL_SUBREDDIT, getControlSubSettings, getInstallDate, handleExternalSubmissionsPageUpdate, INTERNAL_BOT, isModeratorWithCache, recordWhitelistUnban, removeCachedBanStatus, removeRecordOfBan, sendMessageToWebhook } from "../core";
+import { clearAppPermissionsCache, ClientSubredditJob, CONTROL_SUBREDDIT, getControlSubSettings, handleExternalSubmissionsPageUpdate, INTERNAL_BOT, isModeratorWithCache, recordWhitelistUnban, removeCachedBanStatus, removeRecordOfBan, sendMessageToWebhook } from "../core";
 import { NotifyModTeamOnDemodRequestData } from "../tasks";
 
 export const onModAction = async (c: Context) => {
@@ -67,25 +67,6 @@ async function handleModActionClientSub (event: OnModActionRequest) {
         });
 
         console.warn(`handleModActionClientSub: Bot Bouncer has been removed as a moderator from r/${context.subredditName} by u/${event.moderator?.name}`);
-    }
-
-    if (event.action === "invitemoderator" && event.targetUser?.name === context.appSlug) {
-        // Bot Bouncer has been re-invited as a mod. Accept the invitation.
-        const installDate = await getInstallDate();
-        if (!installDate) {
-            console.error("handleModActionClientSub: Cannot accept moderator invite as install date is not set.");
-            return;
-        }
-
-        if (installDate > subMinutes(new Date(), 1)) {
-            console.log("handleModActionClientSub: Moderator invite ignored as install date is very recent. Don't want to interfere with initial install.");
-            return;
-        }
-
-        await getExtendedDevvit().redditAPIPlugins.Moderation.AcceptModeratorInvite({
-            subreddit: context.subredditName,
-        });
-        console.log(`handleModActionClientSub: Bot Bouncer has been re-invited as a moderator to r/${context.subredditName} by u/${event.moderator?.name}`);
     }
 
     if (event.action === "setpermissions" && event.targetUser?.name === context.appSlug) {

@@ -1,7 +1,7 @@
 import { context, reddit, redis, scheduler, User } from "@devvit/web/server";
 import { T2 } from "@devvit/web/shared";
-import { AsyncSubmission, CLEANUP_LOG_KEY, CONTROL_SUBREDDIT, ControlSubredditJob, getAccountInitialEvaluationResults, getUserStatus, handleDeletedAccountControlSub, queuePostCreation, storeAccountInitialEvaluationResults, UserDetails } from ".";
-import { getUserExtendedFromUser, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { AsyncSubmission, CLEANUP_LOG_KEY, CONTROL_SUBREDDIT, ControlSubredditJob, getAccountInitialEvaluationResults, getUserSerializedFromUser, getUserStatus, handleDeletedAccountControlSub, queuePostCreation, storeAccountInitialEvaluationResults, UserDetails } from ".";
+import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 import { ProcessRenameQueueJobData } from "../tasks";
 import { addMinutes, addSeconds } from "date-fns";
 
@@ -95,7 +95,7 @@ async function renameUser (t2ID: T2): Promise<void> {
     }
 
     const newSubmission: AsyncSubmission = {
-        user: getUserExtendedFromUser(user),
+        user: getUserSerializedFromUser(user),
         details: newUserDetails,
         immediate: true,
         submitter: existingUserDetails.submitter ?? context.appSlug,

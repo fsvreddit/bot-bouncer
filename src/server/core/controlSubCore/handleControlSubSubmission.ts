@@ -1,9 +1,9 @@
 import { context, reddit, User } from "@devvit/web/server";
 import { OnPostCreateRequest, T3 } from "@devvit/web/shared";
-import { fixPostTriggerEvent, getCommentsAndPostsByUserWithRetry, getUserExtendedFromUser, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
+import { fixPostTriggerEvent, getCommentsAndPostsByUserWithRetry, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import json2md from "json2md";
-import { AsyncSubmission, CONTROL_SUBREDDIT, getControlSubSettings, getUsernameFromUrl, getUserStatus, isModeratorWithCache, PostCreationQueueResult, queuePostCreation, UserDetails, userIsTrustedSubmitter } from "..";
+import { AsyncSubmission, CONTROL_SUBREDDIT, getControlSubSettings, getUserSerializedFromUser, getUsernameFromUrl, getUserStatus, isModeratorWithCache, PostCreationQueueResult, queuePostCreation, UserDetails, userIsTrustedSubmitter } from "..";
 import { subMonths } from "date-fns";
 import markdownEscape from "markdown-escape";
 
@@ -196,7 +196,7 @@ export async function handleControlSubSubmission (opts: {
 
     try {
         const submission: AsyncSubmission = {
-            user: getUserExtendedFromUser(user),
+            user: getUserSerializedFromUser(user),
             submitter: opts.authorName,
             reportContext,
             details: newDetails,

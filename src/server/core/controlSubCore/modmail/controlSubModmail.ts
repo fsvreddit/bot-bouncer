@@ -1,12 +1,12 @@
 import { context, reddit, redis, scheduler } from "@devvit/web/server";
 import { isT1, isT3 } from "@devvit/web/shared";
 import { UserFlag, UserStatus } from "@fsvreddit/bot-bouncer-types";
-import { accountIsBotBouncerApp, CHECK_DATE_KEY, CONFIGURATION_DEFAULTS, ControlSubredditJob, deleteUserStatus, FLAIR_MAPPINGS, getControlSubSettings, getUserStatus, INTERNAL_BOT, isModeratorWithCache, markdownToText, ModmailMessage, setUserStatusAndFlair, statusOrFlagToStatusAndFlags, UserDetails } from "../..";
+import { accountIsBotBouncerApp, CHECK_DATE_KEY, CONFIGURATION_DEFAULTS, ControlSubredditJob, deleteUserStatus, FLAIR_MAPPINGS, getControlSubSettings, getUserStatus, INTERNAL_BOT, isModeratorWithCache, isUserSubmitterOrMod, markdownToText, ModmailMessage, setUserStatusAndFlair, statusOrFlagToStatusAndFlags, UserDetails } from "../..";
 import { count } from "@wordpress/wordcount";
 import { AppealOutcomeType, clearRespondToFurtherMessagesFlag, getAppealConfig, getMatchedAppealConfig, getRespondToFurtherMessagesFlag, handleAppeal, storeAppealRecordsForUser } from "./appealHandling";
 import { addDays, addSeconds, addWeeks, format, subMinutes } from "date-fns";
 import json2md from "json2md";
-import { getCommentsAndPostsByUserWithRetry, getUserExtended, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
+import { getCommentsAndPostsByUserWithRetry, getUserOrUndefined } from "@fsvreddit/fsv-devvit-web-helpers";
 import { getSummaryForUser } from "../userSummary";
 import pluralize from "pluralize";
 import { addConversationToModmailArchiverQueue } from "./modmailArchiver";
@@ -17,7 +17,7 @@ import { evaluateAccountFromModmail } from "./modmailEvaluaton";
 import { handleReversalCommand } from ".";
 import { addAllUsersFromModmail } from "../similarBioTextFinder";
 import { OpenAISummaryGatherData } from "../../../tasks";
-import { markAppealAsHandledByMod } from "../statistics";
+import { getSubmitterSuccessRate, markAppealAsHandledByMod } from "../statistics";
 import { handleAskAI } from "../aiAnalysis";
 import { uniq } from "lodash-es";
 import markdownEscape from "markdown-escape";
@@ -285,9 +285,22 @@ async function handleModmailFromUser (modmail: ModmailMessage) {
 
     if (!currentStatus) {
         const message: json2md.DataObject[] = [{ p: "This user is not currently listed in the Bot Bouncer database. This may be a general enquiry, mistaken appeal or a third party appeal from another sub's mods." }];
-        const user = await getUserExtended(username);
+        const bullets: string[] = [];
+        const user = await getUserOrUndefined(username);
         if (user?.isModerator) {
-            message.push({ p: "Note: This user is a subreddit moderator." });
+            bullets.push("This user is a subreddit moderator.");
+        }
+
+        if (await isUserSubmitterOrMod(username)) {
+            bullets.push("This user has submitted accounts to Bot Bouncer");
+            const successRate = await getSubmitterSuccessRate(username);
+            if (successRate !== undefined) {
+                bullets.push(`Submitter success rate: ${successRate}%`);
+            }
+        }
+
+        if (bullets.length > 0) {
+            message.push({ ul: bullets });
         }
 
         await reddit.modMail.reply({
