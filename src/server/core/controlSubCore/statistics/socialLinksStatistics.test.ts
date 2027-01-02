@@ -1,21 +1,3 @@
-import { vi, expect, test } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {},
-    reddit: {},
-    redis: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getUserExtended: vi.fn(),
-    getRedisSubstitionValue: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-}));
 import { cleanLink } from "./socialLinksStatistics.js";
 
 test("Clean OF link with share code", () => {

@@ -1,21 +1,3 @@
-import { vi, expect, test } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {},
-    reddit: {},
-    redis: {},
-    scheduler: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getUserExtended: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-}));
 import { BOT_POST_MONITOR_DEFAULT_THRESHOLD_MINUTES, BotPostRecord, getBotPostFreshness, getBotPostMonitorThresholdMinutes } from "./botPostMonitor.js";
 
 function postRecord (createdAt: Date, overrides = {}): BotPostRecord {

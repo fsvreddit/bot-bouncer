@@ -1,22 +1,3 @@
-import { vi, expect, test } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {},
-    reddit: {},
-    redis: {},
-    scheduler: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getUserExtended: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-    UserExtended: vi.fn(),
-}));
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";
 import { statusToFlair } from "./postCreation.js";
 

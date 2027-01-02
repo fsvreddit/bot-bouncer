@@ -1,22 +1,3 @@
-import { vi, expect, test } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {},
-    reddit: {},
-    redis: {},
-    scheduler: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getUserExtended: vi.fn(),
-    getUserSocialLinks: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-}));
 import { shouldStoreClassificationEvent } from "./dataStore.js";
 import type { UserDetails } from "./dataStore.js";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";

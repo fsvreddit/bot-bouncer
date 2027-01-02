@@ -1,24 +1,3 @@
-import { vi, describe, expect, test } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {},
-    reddit: {},
-    redis: {},
-    scheduler: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getPostOrCommentById: vi.fn(),
-    getUserExtended: vi.fn(),
-    getUserExtendedFromUser: vi.fn(),
-    getUserOrUndefined: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-}));
 import { resolveExternalSubmissionInitialStatus } from "./externalSubmissions.js";
 import { INTERNAL_BOT } from "./constants.js";
 import { UserStatus } from "@fsvreddit/bot-bouncer-types";

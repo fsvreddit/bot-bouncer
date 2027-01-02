@@ -1,23 +1,3 @@
-/* eslint-disable @stylistic/quote-props */
-import { vi } from "vitest";
-
-vi.hoisted(() => {
-    // @ts-expect-error config stub for tests
-    globalThis.devvit = { config: {} };
-});
-
-vi.mock("@devvit/web/server", () => ({
-    context: {},
-    reddit: {},
-    redis: {},
-    scheduler: {},
-}));
-
-vi.mock("@fsvreddit/fsv-devvit-web-helpers", () => ({
-    getUserExtended: vi.fn(),
-    getUserSocialLinks: vi.fn(),
-    hasEventBeenHandled: vi.fn(),
-}));
 import { AppealRegexConfig, EvaluationResult } from "@fsvreddit/bot-bouncer-types";
 import { expect, test } from "vitest";
 import { AppealRegexProperty, compileAppealConfigRegexes, CompiledAppealRegexes } from "./appealConfigRegex";
